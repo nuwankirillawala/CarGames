@@ -17,6 +17,8 @@ app/src/main/assets/three.min.js    three.js r128, loaded locally so the app wor
 app/src/main/assets/pwa.js          web-only extras (skipped on file://): registers sw.js, adds an "All games" button to each game's #menu card
 app/src/main/assets/sw.js           service worker for offline play; __BUILD__ is replaced with the commit id at deploy
 app/src/main/assets/manifest.webmanifest, icon-*.png, apple-touch-icon.png   home-screen app metadata and icons
+app/src/main/assets/mp.js           online multiplayer for racer.html + cockpit.html (host/join with a 4-letter code)
+app/src/main/assets/peerjs.min.js   PeerJS 1.5.5 (WebRTC), bundled so the app needs no CDN
 ```
 
 Each game is one self-contained HTML file (inline CSS + JS, no build step). Edit the HTML directly.
@@ -34,6 +36,16 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 - URL: https://nuwankirillawala.github.io/CarGames/ (GitHub Pages, source: GitHub Actions).
 - Every page's head links the manifest and loads `pwa.js`. Add those tags to any new game page, and add new files to `FILES` in `sw.js`.
 - iPhone has no back button, so each game relies on the "All games" button that `pwa.js` adds to `#menu .card`.
+
+## Multiplayer (mp.js)
+
+- Globe Racer and Cockpit Racer players can race each other, on Android (file://) and the web version alike. Up to 4 players, 3 laps, no AI.
+- Connection: PeerJS over WebRTC. The free public PeerJS server (0.peerjs.com) only introduces the phones; race data goes phone to phone. Peer ids are `cargames-race-<CODE>` for hosts.
+- Star network: clients send their car state to the host about 15 times a second; the host relays everyone's state to everyone. Protocol messages: `hi`, `p` (2 s ping with name/cfg/status), `lobby`, `go`, `s`, `no`, `bye`. Bump `PROTO` in mp.js when it changes.
+- The racers' code lives inside a `{ }` block, so its variables are not global. Each racer ends its block with `window.GAME = {...}` (getters/setters for me, ais, T, state, time, car, LAPS, plus TRACKS, BODY, at, placeAI, start, show, toast, openMenu). mp.js only talks to the game through GAME.
+- Hooks in each racer: `update()` calls `MP.drive(ai,dt)` for cars with `ai.net` instead of the AI driver; the AI-vs-AI push loop skips net cars; `load()` ends with `MP.loaded()` (puts players on the grid); `show()` starts with `MP.hide()`; `openMenu()` starts with `if(MP.menu())return` (goes to the lobby during a session); `finish()` does not save best places in multiplayer.
+- Only tracks both games have (the first 7) can be picked when a Globe Racer player is in the lobby. Vehicles one game lacks show as `sports` in the other.
+- Testing without the public server: run a local PeerJS server (npm `peer`, ExpressPeerServer on 127.0.0.1:9000, path `/`) and set `localStorage['cargames-mpserver']='{"host":"127.0.0.1","port":9000,"path":"/","secure":false}'` in each test page.
 
 ## Cockpit Racer (cockpit.html): where things are
 
@@ -55,6 +67,8 @@ Headless Chromium (Playwright) with SwiftShader WebGL works:
 To drive the game from a test, expose internals by appending a hook after the last line of the main script (`load(0);...requestAnimationFrame(frame);`), e.g. `window.__d={get me(){return me},start,pd,upd:dt=>{pedalTick();update(dt)}}`.
 
 ## Ideas not done yet
+
+- Multiplayer: name tags over cars, a results table for everyone, a TURN server for networks where direct connections fail.
 
 - Real-time shadows; night races with headlights; rain.
 - New tracks, vehicles and structures in the top-down Globe Racer (they exist only in Cockpit Racer).
