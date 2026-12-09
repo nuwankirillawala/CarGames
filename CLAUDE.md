@@ -1,6 +1,6 @@
-# Car Games: Android app
+# Car Games: Android app + iPhone web app
 
-An Android app that wraps four browser car games in a full-screen WebView. They were built in a Claude chat and moved here to keep working on the APK.
+An Android app that wraps four browser car games in a full-screen WebView. The same files are also deployed to GitHub Pages as a home-screen web app for iPhone. They were built in a Claude chat and moved here to keep working on the APK.
 
 ## Layout
 
@@ -13,6 +13,10 @@ app/src/main/assets/racer.html      Globe Racer: top-down lap racer, 7 country t
 app/src/main/assets/cockpit.html    Cockpit Racer: first-person 3D version of Globe Racer (three.js r128)
 app/src/main/assets/three.min.js    three.js r128, loaded locally so the app works offline
 .github/workflows/build-apk.yml     GitHub Actions: builds the APK, uploads it as an artifact, and on main publishes it as a GitHub Release
+.github/workflows/deploy-web.yml    GitHub Actions: deploys the assets folder to GitHub Pages on main (web / iPhone version)
+app/src/main/assets/pwa.js          web-only extras (skipped on file://): registers sw.js, adds an "All games" button to each game's #menu card
+app/src/main/assets/sw.js           service worker for offline play; __BUILD__ is replaced with the commit id at deploy
+app/src/main/assets/manifest.webmanifest, icon-*.png, apple-touch-icon.png   home-screen app metadata and icons
 ```
 
 Each game is one self-contained HTML file (inline CSS + JS, no build step). Edit the HTML directly.
@@ -24,6 +28,12 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 - Build with the checked-in Gradle wrapper: `./gradlew assembleDebug`.
 - Output: `app/build/outputs/apk/debug/app-debug.apk`. The release build type is signed with the debug key for now.
 - Package id: `com.nuwan.cargames`, app name "Car Games".
+
+## Web / iPhone version
+
+- URL: https://nuwankirillawala.github.io/CarGames/ (GitHub Pages, source: GitHub Actions).
+- Every page's head links the manifest and loads `pwa.js`. Add those tags to any new game page, and add new files to `FILES` in `sw.js`.
+- iPhone has no back button, so each game relies on the "All games" button that `pwa.js` adds to `#menu .card`.
 
 ## Cockpit Racer (cockpit.html): where things are
 

@@ -16,3 +16,8 @@ No Android Studio? Let GitHub build it:
 1. Create a new GitHub repository and upload everything inside this CarGames folder (keep the .github folder).
 2. GitHub builds automatically. Open the Actions tab, click the latest "Build APK" run (about 3-5 minutes).
 3. Download "CarGames-apk" at the bottom of the run page, unzip it, and install app-debug.apk on your phone.
+
+iPhone (web app):
+The games are also published at https://nuwankirillawala.github.io/CarGames/ on every push to main.
+Open that link in Safari, tap Share > Add to Home Screen. It opens full screen like an app and works offline
+after the first visit. In a game, tap "All games" in the game's menu to return to the game list.
