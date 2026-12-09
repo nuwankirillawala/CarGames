@@ -1,0 +1,51 @@
+# Car Games: Android app
+
+An Android app that wraps four browser car games in a full-screen WebView. They were built in a Claude chat and moved here to keep working on the APK.
+
+## Layout
+
+```
+app/src/main/java/com/nuwan/cargames/MainActivity.java   WebView host (fullscreen, portrait, keep-screen-on, back = go back to menu)
+app/src/main/assets/index.html      launcher menu with 4 game cards
+app/src/main/assets/parkit.html     Park It: parking puzzle (2D canvas)
+app/src/main/assets/obstacle.html   Obstacle Run: 6 obstacle maps (2D canvas)
+app/src/main/assets/racer.html      Globe Racer: top-down lap racer, 7 country tracks incl. Colombo 7
+app/src/main/assets/cockpit.html    Cockpit Racer: first-person 3D version of Globe Racer (three.js r128)
+app/src/main/assets/three.min.js    three.js r128, loaded locally so the app works offline
+.github/workflows/build-apk.yml     GitHub Actions: builds the APK, uploads it as an artifact, and on main publishes it as a GitHub Release
+```
+
+Each game is one self-contained HTML file (inline CSS + JS, no build step). Edit the HTML directly.
+Every game file starts with a small injected `<script>` that suspends Web Audio when the page is hidden (WebView onPause).
+
+## Build
+
+- Needs JDK 17 and the Android SDK (compileSdk 34, minSdk 24, AGP 8.5.2, Gradle 8.7).
+- Build with the checked-in Gradle wrapper: `./gradlew assembleDebug`.
+- Output: `app/build/outputs/apk/debug/app-debug.apk`. The release build type is signed with the debug key for now.
+- Package id: `com.nuwan.cargames`, app name "Car Games".
+
+## Cockpit Racer (cockpit.html): where things are
+
+- `TRACKS`: 10 tracks: France, Amazon, USA, India, China, Sri Lanka, Colombo 7, Space City, Cyberpunk, Ice Mountains. Per-track flags: `night`, `space`, `cyber`, `snow`, `ice` (low grip), `lowg` (low gravity jumps), `eiffel`, `over:[{style}]` (overpass), `tunnel:{len,style}`, `canyon` (high bridge).
+- `scenery(D,T,seed)`: generates props, crossings, signs, the parking lot, and the structures (`feat.struct`, `feat.zones`, `feat.cD` canyon depth).
+- `BODY`, `PROF`, `GEO`: vehicle stats, engine-sound profiles and box-car geometry. Vehicles: sports, sedan, suv, pickup, tuk, moto, bug, super, f1, truck.
+- `V3`: three.js car builder plus the 3D car view on the pause and win screens. Custom builders: `buildMoto` and `buildSpecial` (bug, super, f1, truck).
+- `W3`: the first-person world.
+  - Ground is baked from the 2D renderer (`flatLayer`) into one texture draped over the terrain.
+  - On top of it: the sharp road ribbon and decals (`roads`), instanced scenery (`propsTo`) and structures (`structs`).
+  - Also in W3: tyre smoke and skid marks (`fxTick`), the rear-view mirror (scissor render) and bloom post-processing (`QS` quality presets).
+- UI (`cockpit`, `hud`, `pedalTick`, `CTRL`, `ARW`, `STEER`, `GQ`): cockpit overlay, HUD, pedals (GO/BACK auto gearbox), arrow-button mode, steering sensitivity, graphics quality.
+- localStorage keys: `globeracer-car`, `globecockpit-best`, `cockpit-laps`, `cockpit-steer`, `cockpit-ctrl`, `cockpit-gfx`.
+
+## Testing
+
+Headless Chromium (Playwright) with SwiftShader WebGL works:
+`--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`.
+To drive the game from a test, expose internals by appending a hook after the last line of the main script (`load(0);...requestAnimationFrame(frame);`), e.g. `window.__d={get me(){return me},start,pd,upd:dt=>{pedalTick();update(dt)}}`.
+
+## Ideas not done yet
+
+- Real-time shadows; night races with headlights; rain.
+- New tracks, vehicles and structures in the top-down Globe Racer (they exist only in Cockpit Racer).
+- Proper release signing (own keystore) and a Play Store build (AAB).

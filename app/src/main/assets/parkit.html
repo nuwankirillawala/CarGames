@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en"><head><script>(function(){var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var L=[],S=[];function W(o){var c=o?new A(o):new A();L.push(c);return c}W.prototype=A.prototype;window.AudioContext=W;window.webkitAudioContext=W;document.addEventListener("visibilitychange",function(){if(document.hidden){S=[];L.forEach(function(c){if(c.state==="running"){S.push(c);try{c.suspend()}catch(e){}}})}else{S.forEach(function(c){try{c.resume()}catch(e){}});S=[]}})})();</script><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Park It</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful arcade, chunky and tactile
+   IDEA: a toy car park seen from a security camera overhead
+   PICTURE: the lot itself fills the screen: painted bays, hazard walls, glowing yellow target
+   COLOUR and TYPE: asphalt charcoal, line-paint white, signal yellow, car red; Russo One + Rubik
+   LAYOUT: slim top bar, lot in the middle, steering and pedals in a bottom console */
+:root{color-scheme:dark;--bg:#141518;--ink:#f4f1e8;--mut:#a7a9ae;--y:#ffcc00;--r:#e5383b;--g:#5ed678;--panel:#202227;--edge:#34373d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#app{height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:8px;padding:6px 10px;height:56px;flex:none}
+.ib{width:44px;height:44px;border-radius:14px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.ib svg{width:22px;height:22px}
+#ttl{flex:1;font:17px 'Russo One',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ttl small{color:var(--y);margin-right:6px}
+#clock{font:600 17px Rubik,sans-serif;font-variant-numeric:tabular-nums;color:var(--mut);min-width:64px;text-align:right}
+#stage{flex:1;position:relative;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-8px);background:var(--y);color:#1a1a1a;font-weight:600;font-size:14px;padding:8px 14px;border-radius:999px;max-width:88%;text-align:center;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.ov{position:absolute;inset:0;display:none;place-items:center;background:rgba(10,11,13,.5);padding:16px}
+.ov.show{display:grid}
+.card{width:min(360px,100%);background:rgba(24,25,29,.92);backdrop-filter:blur(8px);border:1px solid var(--edge);border-radius:22px;padding:22px 20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+h1,h2{font-family:'Russo One',sans-serif;font-weight:400;margin:0 0 6px;line-height:1.05}
+h1{font-size:44px;color:var(--y)}h2{font-size:34px}
+.card p{margin:0 0 16px;color:var(--mut);font-size:15px}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lv{border:1px solid var(--edge);background:#2a2d33;color:var(--ink);border-radius:16px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:inherit;min-height:44px}
+.lv b{font:26px 'Russo One',sans-serif}
+.lv span{font-size:12px;color:var(--mut);white-space:nowrap}
+.lv:disabled{opacity:.35;cursor:default}
+.lv:not(:disabled):active{transform:scale(.96)}
+.st{display:inline-flex;gap:2px}.st svg{fill:#4a4d54}.st svg.on{fill:var(--y)}
+#bigst{margin:6px 0 10px}#bigst svg{width:44px;height:44px}
+#bigst svg.on{animation:pop .4s backwards}#bigst svg:nth-child(2){animation-delay:.12s}#bigst svg:nth-child(3){animation-delay:.24s}
+@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
+.row{display:flex;gap:10px}
+.row button{flex:1;min-height:48px;border-radius:14px;font:600 16px Rubik,sans-serif;cursor:pointer;border:1px solid var(--edge)}
+.primary{background:var(--y);color:#1a1a1a;border-color:var(--y)!important}
+.ghost{background:transparent;color:var(--ink)}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+#pad{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px 16px;background:linear-gradient(#1c1e22,#16171a);border-top:1px solid var(--edge)}
+.steer,.ped{display:flex;gap:10px;align-items:flex-end}.ped{align-items:center}
+.k{border:none;cursor:pointer;color:var(--ink);display:grid;place-items:center;font:20px 'Russo One',sans-serif;touch-action:none;transition:transform .06s}
+#wheel{width:136px;height:136px;flex:none;touch-action:none;cursor:grab;filter:drop-shadow(0 6px 0 #0c0d0f)}
+#wheel svg{width:100%;height:100%;display:block;will-change:transform}
+#wheel.on{cursor:grabbing;filter:drop-shadow(0 3px 0 #0c0d0f) drop-shadow(0 0 16px rgba(255,204,0,.28))}
+.pedal{border-radius:14px;background:repeating-linear-gradient(#3a3d44 0 6px,#2d3036 6px 10px);box-shadow:0 5px 0 #0c0d0f,inset 0 1px 0 rgba(255,255,255,.14);font-size:12px;letter-spacing:.02em}
+.brk{width:66px;height:82px;color:#ffb3b3}
+.gas{width:56px;height:120px;color:var(--y)}
+#gear{position:relative;flex:none;width:52px;height:148px;border-radius:16px;background:#0f1012;border:1px solid var(--edge);display:grid;grid-template-rows:repeat(4,minmax(0,1fr));padding:4px;touch-action:none;box-shadow:inset 0 2px 8px rgba(0,0,0,.7)}
+#gear button{position:relative;z-index:1;border:0;background:none;color:#6b6e75;font:19px 'Russo One',sans-serif;cursor:pointer;padding:0;transition:color .15s}
+#gear button.sel{color:#1a1a1a}
+#knob{position:absolute;left:4px;right:4px;top:4px;height:calc((100% - 8px)/4);border-radius:11px;background:linear-gradient(#ffd84d,#e6b800);box-shadow:0 3px 0 #7a6100,0 0 14px rgba(255,204,0,.35);transition:transform .14s}
+#gear[data-g=R] #knob{background:linear-gradient(#ff7a7a,#d62f32);box-shadow:0 3px 0 #6d1213,0 0 14px rgba(229,56,59,.4)}
+#gear[data-g=N] #knob{background:linear-gradient(#e3e5e8,#a9adb4);box-shadow:0 3px 0 #4a4d52}
+#gear.no{animation:nope .3s}
+@keyframes nope{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.k.on{transform:translateY(4px);box-shadow:0 1px 0 #0c0d0f}
+.gas.on{box-shadow:0 1px 0 #0c0d0f,0 0 18px rgba(255,204,0,.45)}
+.brk.on{box-shadow:0 1px 0 #0c0d0f,0 0 18px rgba(229,56,59,.5)}
+@media(max-width:370px){#pad{gap:6px;padding-inline:8px}#wheel{width:112px;height:112px}.gas{width:50px}.brk{width:58px}#gear{width:46px}}
+.chip{margin-top:14px;min-height:46px;width:100%;border-radius:14px;border:1px solid var(--edge);background:#2a2d33;color:var(--ink);font:600 15px Rubik,sans-serif;cursor:pointer}
+.chip.on{background:var(--g);color:#0f2a15;border-color:var(--g)}
+.card p.note{margin:10px 0 0;font-size:13px}.card p.note:empty{display:none}
+.ib.off .w{display:none}.ib:not(.off) .m{display:none}
+@media(prefers-reduced-motion:reduce){#knob{transition:none}#gear.no{animation:none}#bigst svg.on{animation:none}#toast{transition:none}}
+</style></head><body>
+<div id="app">
+ <header>
+  <button class="ib" id="menuB" aria-label="Levels"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
+  <div id="ttl"><small>1</small>First spot</div>
+  <div id="clock">0:00.0</div>
+  <button class="ib" id="sndB" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z" fill="currentColor"/><path class="w" d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="m" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="ib" id="restartB" aria-label="Restart level"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+ </header>
+ <div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="toast"></div>
+  <div class="ov show" id="menu"><div class="card">
+   <h1>Park It</h1>
+   <p>Turn the wheel to steer. Pick D to go forward or R to reverse, use GAS and BRAKE, and finish in P fully inside the yellow bay.</p>
+   <div id="grid"></div>
+   <button class="chip" id="tiltB">Tilt steering: off</button>
+   <p class="note" id="tiltNote"></p>
+  </div></div>
+  <div class="ov" id="win"><div class="card">
+   <h2>Parked!</h2>
+   <div id="bigst" class="st"></div>
+   <p id="wt">Time 0:00.0</p>
+   <div class="row"><button class="ghost" id="againB">Retry</button><button class="primary" id="nextB">Next level</button></div>
+  </div></div>
+  <div class="ov" id="lose"><div class="card">
+   <h2>Crunch!</h2>
+   <p>You bumped into something. Go slower and use R to straighten up.</p>
+   <div class="row"><button class="ghost" id="loseMenuB">Levels</button><button class="primary" id="retryB">Try again</button></div>
+  </div></div>
+ </div>
+ <div id="pad">
+  <div id="wheel" role="slider" aria-label="Steering wheel" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
+   <svg id="wsv" viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+     <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#555a64"/><stop offset="1" stop-color="#1f2125"/></linearGradient>
+     <radialGradient id="hub" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#4b4f58"/><stop offset="1" stop-color="#1c1e22"/></radialGradient>
+    </defs>
+    <circle cx="50" cy="50" r="43" fill="none" stroke="#111214" stroke-width="13"/>
+    <circle cx="50" cy="50" r="43" fill="none" stroke="url(#rim)" stroke-width="10"/>
+    <circle cx="50" cy="50" r="43" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="8" stroke-dasharray="1.5 3.5"/>
+    <path d="M12 54 Q30 46 38 50 M88 54 Q70 46 62 50" fill="none" stroke="#33363c" stroke-width="9" stroke-linecap="round"/>
+    <path d="M50 64 L50 88" stroke="#33363c" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="50" cy="52" r="16" fill="url(#hub)" stroke="#111214" stroke-width="2"/>
+    <circle cx="50" cy="52" r="5.5" fill="#e5383b"/>
+    <rect x="45.5" y="3" width="9" height="11" rx="2.5" fill="#ffcc00"/>
+   </svg>
+  </div>
+  <div class="ped">
+   <div id="gear" role="radiogroup" aria-label="Gear" data-g="P">
+    <div id="knob"></div>
+    <button data-g="P" role="radio" aria-label="Park">P</button><button data-g="R" role="radio" aria-label="Reverse">R</button><button data-g="N" role="radio" aria-label="Neutral">N</button><button data-g="D" role="radio" aria-label="Drive">D</button>
+   </div>
+   <button class="k pedal brk" data-k="b" aria-label="Brake">BRAKE</button>
+   <button class="k pedal gas" data-k="g" aria-label="Accelerator">GAS</button>
+  </div>
+ </div>
+</div>
+<script>
+{
+const W=400,H=700,CL=70,CW=34,WB=44,P=Math.PI,U=-P/2,SMAX=.62;
+const ACC=150,BRK=380,FR=60,CREEP=22,VMAX=140,VREV=70,GE=['P','R','N','D'];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COLS=['#3a86ff','#8d99ae','#2a9d8f','#f4a261','#e9ecef','#6a4c93','#1d4e89','#90be6d'];
+let ci=0;
+const pc=(x,y,a)=>({t:'car',x,y,a,l:CL+2,w:CW+2,col:COLS[ci++%COLS.length]});
+const cone=(x,y)=>({t:'cone',x,y,r:9});
+const wall=(x0,y0,x1,y1)=>({t:'wall',x:(x0+x1)/2,y:(y0+y1)/2,a:0,l:x1-x0,w:y1-y0});
+const LV=[
+ {n:'First spot',hint:'Shift to D, drive into the bay, brake, then shift to P.',t:10,s:[200,610,U],g:{x:200,y:130,a:U,w:56,l:96},
+  o:[pc(56,130,U),pc(128,130,U),pc(272,130,U),pc(344,130,U),cone(140,330),cone(260,330),cone(160,250),cone(240,250)]},
+ {n:'Turn in',hint:'Swing left into the empty bay.',t:14,s:[220,620,U],g:{x:62,y:340,a:P,w:56,l:100},
+  o:[pc(62,170,P),pc(62,255,P),pc(62,425,P),pc(62,510,P),pc(338,200,0),pc(338,285,0),pc(338,470,0),cone(200,110)]},
+ {n:'Back it in',hint:'Reverse in. The arrows show where the nose must point.',t:20,s:[170,620,U],g:{x:338,y:350,a:P,w:56,l:100,dir:1},
+  o:[pc(338,180,P),pc(338,265,P),pc(338,435,P),pc(338,520,P),pc(62,230,0),pc(62,410,0),pc(62,580,0)]},
+ {n:'Parallel',hint:'Slip into the gap along the kerb.',t:24,kerb:1,s:[250,630,U],g:{x:352,y:265,a:U,w:48,l:150},
+  o:[wall(382,0,400,700),pc(352,150,U),pc(352,380,U),pc(352,560,U),cone(160,140),cone(160,260),cone(160,380),cone(160,500)]},
+ {n:'Maze',hint:'Find a way round the walls to the bay.',t:30,s:[70,620,U],g:{x:115,y:100,a:U,w:60,l:96},
+  o:[wall(0,410,260,428),wall(160,240,400,258),pc(45,100,U),pc(185,100,U),pc(250,100,U),pc(315,100,U),pc(380,100,U),cone(330,540)]},
+ {n:'Garage',hint:'Weave through and park inside the garage.',t:26,kerb:1,s:[330,630,U],g:{x:200,y:120,a:U,w:70,l:120},
+  o:[wall(144,22,256,34),wall(144,34,156,210),wall(244,34,256,210),pc(90,430,0),pc(345,300,U),cone(150,360),cone(185,360),cone(220,360),cone(255,360),cone(110,560),cone(290,520)]}
+];
+const $=id=>document.getElementById(id);
+const cv=$('cv'),c=cv.getContext('2d'),stage=$('stage');
+let dpr=1,s=1,ox=0,oy=0;
+const fit=()=>{dpr=Math.min(devicePixelRatio||1,2);const r=stage.getBoundingClientRect();cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));s=Math.min(cv.width/W,cv.height/H);ox=(cv.width-W*s)/2;oy=(cv.height-H*s)/2};
+const ro=new ResizeObserver(fit);ro.observe(stage);fit();
+
+let best={};try{best=JSON.parse(localStorage.getItem('parkit-best')||'{}')||{}}catch(e){}
+const save=()=>{try{localStorage.setItem('parkit-best',JSON.stringify(best))}catch(e){}};
+
+let gear='P',told=false,wheel=0,wHeld=false,wLast=0,wId=null;
+let li=0,lv=LV[0],state='menu',me={},time=0,started=false,hold=0,ok=false,shake=0,flash=0,T=0;
+const keys={l:0,r:0,g:0,b:0};
+
+const angD=(a,b)=>{const d=((a-b)%(2*P)+3*P)%(2*P)-P;return Math.abs(d)};
+const corners=o=>{const ca=Math.cos(o.a),sa=Math.sin(o.a),hx=o.l/2,hy=o.w/2;return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[o.x+ca*hx*i-sa*hy*j,o.y+sa*hx*i+ca*hy*j])};
+const local=(p,o)=>{const dx=p[0]-o.x,dy=p[1]-o.y,ca=Math.cos(o.a),sa=Math.sin(o.a);return [dx*ca+dy*sa,-dx*sa+dy*ca]};
+const inBox=(p,o)=>{const q=local(p,o);return Math.abs(q[0])<=o.l/2&&Math.abs(q[1])<=o.w/2};
+const sat=(A,B)=>{for(const Q of [A,B])for(let i=0;i<2;i++){const ax=Q[i+1][0]-Q[i][0],ay=Q[i+1][1]-Q[i][1];let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
+ for(const p of A){const d=p[0]*ax+p[1]*ay;if(d<a0)a0=d;if(d>a1)a1=d}
+ for(const p of B){const d=p[0]*ax+p[1]*ay;if(d<b0)b0=d;if(d>b1)b1=d}
+ if(a1<b0||b1<a0)return false}return true};
+const circHit=(o,b)=>{const q=local([o.x,o.y],b);const cx=Math.max(-b.l/2,Math.min(b.l/2,q[0])),cy=Math.max(-b.w/2,Math.min(b.w/2,q[1]));return (q[0]-cx)**2+(q[1]-cy)**2<o.r*o.r};
+const fmt=t=>{const m=Math.floor(t/60),sx=t-m*60;return m+':'+(sx<10?'0':'')+sx.toFixed(1)};
+const starsFor=t=>t<=lv.t?3:t<=lv.t*1.75?2:1;
+const STAR='<polygon points="12,2 15,9 22,9.5 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9.5 9,9"/>';
+const starRow=(n,sz)=>[0,1,2].map(i=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" class="${i<n?'on':''}">${STAR}</svg>`).join('');
+
+function reset(){wheel=0;gear='P';told=false;gearUI();const st=lv.s;me={x:st[0],y:st[1],a:st[2],v:0,st:0,l:CL,w:CW};time=0;started=false;hold=0;ok=false;shake=0;flash=0}
+function show(id){for(const o of ['menu','win','lose'])$(o).classList.toggle('show',o===id)}
+let tt;
+function toast(msg){const e=$('toast');e.textContent=msg;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),3400)}
+function setTitle(){$('ttl').innerHTML=`<small>${li+1}</small>`;$('ttl').append(lv.n)}
+function start(i){TILT.recenter();li=i;lv=LV[i];reset();setTitle();state='play';show(null);toast(lv.hint)}
+function renderMenu(){
+ $('grid').innerHTML=LV.map((L,i)=>{const lock=i>0&&!best[i-1];return `<button class="lv" data-i="${i}" ${lock?'disabled':''} aria-label="Level ${i+1}"><b>${i+1}</b><span>${L.n}</span><i class="st">${starRow(best[i]||0,14)}</i></button>`}).join('')}
+function openMenu(){state='menu';renderMenu();show('menu')}
+function win(){state='won';SND.play('win');const n=starsFor(time);if(!best[li]||n>best[li]){best[li]=n;save()}
+ setTimeout(()=>{$('bigst').innerHTML=starRow(n,44);$('wt').textContent='Time '+fmt(time)+(n<3?' · beat '+fmt(lv.t)+' for 3 stars':'');
+ $('nextB').textContent=li<LV.length-1?'Next level':'All levels';show('win')},450)}
+function crash(){state='crash';SND.play('crash');if(!RM)shake=.35;flash=1;setTimeout(()=>show('lose'),500)}
+
+function update(dt){
+ if(state!=='play')return;
+ const kb=keys.l||keys.r,want=kb?((keys.r?1:0)-(keys.l?1:0))*SMAX:wheel*SMAX,rate=kb?2.6:7,d=want-me.st;
+ me.st+=Math.sign(d)*Math.min(Math.abs(d),rate*dt);
+ if(keys.g||keys.b||kb||Math.abs(wheel)>.05)started=true;
+ let v=me.v;const gas=keys.g,br=keys.b;
+ if(gear==='P')v=0;
+ else{
+  if(gear==='D'&&gas)v+=ACC*dt;
+  else if(gear==='R'&&gas)v-=ACC*dt;
+  else if(gear==='D'&&v<CREEP&&!br)v=Math.min(CREEP,v+ACC*.5*dt);
+  else if(gear==='R'&&v>-CREEP&&!br)v=Math.max(-CREEP,v-ACC*.5*dt);
+  else{const f=FR*dt;v=Math.abs(v)<f?0:v-Math.sign(v)*f}
+  if(br){const f=BRK*dt;v=Math.abs(v)<f?0:v-Math.sign(v)*f}
+ }
+ me.v=v=Math.max(-VREV,Math.min(VMAX,v));
+ me.a+=v/WB*Math.tan(me.st)*dt;
+ me.x+=Math.cos(me.a)*v*dt;me.y+=Math.sin(me.a)*v*dt;
+ if(started)time+=dt;
+ const k=corners(me);
+ if(k.some(p=>p[0]<0||p[0]>W||p[1]<0||p[1]>H)||lv.o.some(o=>o.t==='cone'?circHit(o,me):sat(k,corners(o)))){crash();return}
+ const g=lv.g,d1=angD(me.a,g.a);
+ ok=k.every(p=>inBox(p,g))&&(g.dir?d1<.28:Math.min(d1,angD(me.a,g.a+P))<.28);
+ if(ok&&gear!=='P'&&!told&&Math.abs(v)<CREEP+5){told=true;SND.play('ding');toast('In the bay! Brake, then shift to P')}
+ if(ok&&gear==='P'){hold+=dt;if(hold>=.4)win()}else hold=Math.max(0,hold-dt*2);
+}
+
+const nz=document.createElement('canvas');nz.width=nz.height=96;
+{const n=nz.getContext('2d');n.fillStyle='#35373c';n.fillRect(0,0,96,96);for(let i=0;i<900;i++){n.fillStyle=Math.random()<.55?'rgba(0,0,0,.2)':'rgba(255,255,255,.06)';n.fillRect(Math.random()*96,Math.random()*96,1+Math.random()*1.5,1+Math.random()*1.5)}}
+let pat=null;
+const shade=(h,p)=>{const n=parseInt(h.slice(1),16),t=p<0?0:255,q=Math.abs(p);const f=v=>Math.round(v+(t-v)*q);return `rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`};
+const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+
+function drawCar(x,y,a,col,st,brk,mine){
+ const l=CL,w=CW;c.save();c.translate(x,y);c.rotate(a);
+ c.fillStyle='rgba(0,0,0,.4)';rr(-l/2+3,-w/2+5,l,w,10);c.fill();
+ c.fillStyle='#0d0d0f';
+ for(const sx of [-1,1])for(const sy of [-1,1]){c.save();c.translate(sx*WB/2,sy*(w/2-2));if(sx>0)c.rotate(st);c.fillRect(-7.5,-3.5,15,7);c.restore()}
+ const g=c.createLinearGradient(0,-w/2,0,w/2);g.addColorStop(0,shade(col,-.28));g.addColorStop(.5,shade(col,.14));g.addColorStop(1,shade(col,-.34));
+ c.fillStyle=g;rr(-l/2,-w/2,l,w,10);c.fill();
+ c.fillStyle=shade(col,-.2);c.fillRect(l*.1,-w/2+1,2,w-2);
+ c.fillStyle=shade(col,-.5);rr(-l*.27,-w/2+4,l*.5,w-8,7);c.fill();
+ c.fillStyle='rgba(165,212,255,.9)';rr(l*.07,-w/2+5,l*.14,w-10,4);c.fill();
+ c.fillStyle='rgba(165,212,255,.65)';rr(-l*.27,-w/2+6,l*.08,w-12,3);c.fill();
+ c.fillStyle=shade(col,-.08);rr(-l*.15,-w/2+6,l*.2,w-12,4);c.fill();
+ c.fillStyle=shade(col,-.2);c.fillRect(l*.06,-w/2-3,4,3);c.fillRect(l*.06,w/2,4,3);
+ c.fillStyle='#fff4c2';c.fillRect(l/2-4,-w/2+4,3,7);c.fillRect(l/2-4,w/2-11,3,7);
+ c.fillStyle=brk?'#ff3030':'#7a1212';
+ if(brk&&mine){c.shadowColor='#ff3030';c.shadowBlur=10}
+ c.fillRect(-l/2+1,-w/2+4,3,7);c.fillRect(-l/2+1,w/2-11,3,7);c.shadowBlur=0;
+ if(mine&&gear==='R'){c.fillStyle='#fff';c.shadowColor='#fff';c.shadowBlur=8;c.fillRect(-l/2+1,-4,2,8);c.shadowBlur=0}
+ c.restore();
+}
+function bay(o){c.save();c.translate(o.x,o.y);c.rotate(o.a);for(const yy of [-30,30]){c.beginPath();c.moveTo(-50,yy);c.lineTo(50,yy);c.stroke()}c.restore()}
+function drawWall(o){
+ c.save();c.translate(o.x,o.y);c.fillStyle='rgba(0,0,0,.38)';c.fillRect(-o.l/2+3,-o.w/2+4,o.l,o.w);
+ c.beginPath();c.rect(-o.l/2,-o.w/2,o.l,o.w);c.fillStyle='#ffcc00';c.fill();c.clip();c.fillStyle='#1b1b1d';
+ for(let i=-o.w;i<o.l+o.w;i+=18){const x=-o.l/2+i,t=-o.w/2,b=o.w/2;c.beginPath();c.moveTo(x,t);c.lineTo(x+9,t);c.lineTo(x+9-o.w,b);c.lineTo(x-o.w,b);c.fill()}
+ c.restore();c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.5;c.strokeRect(o.x-o.l/2,o.y-o.w/2,o.l,o.w);
+}
+function drawCone(o){
+ c.fillStyle='rgba(0,0,0,.4)';c.beginPath();c.arc(o.x+2,o.y+3,o.r,0,2*P);c.fill();
+ c.fillStyle='#ff7b1c';c.beginPath();c.arc(o.x,o.y,o.r,0,2*P);c.fill();
+ c.strokeStyle='#fff';c.lineWidth=2.5;c.beginPath();c.arc(o.x,o.y,o.r*.55,0,2*P);c.stroke();
+ c.fillStyle='#ffb36b';c.beginPath();c.arc(o.x,o.y,o.r*.22,0,2*P);c.fill();
+}
+function drawTarget(){
+ const g=lv.g,col=ok?'94,214,120':'255,204,0';
+ c.save();c.translate(g.x,g.y);c.rotate(g.a);
+ c.fillStyle=`rgba(${col},${.16+(RM?0:.08*Math.sin(T*4))})`;c.fillRect(-g.l/2,-g.w/2,g.l,g.w);
+ c.setLineDash([10,7]);c.lineDashOffset=RM?0:-T*20;c.strokeStyle=`rgb(${col})`;c.lineWidth=3;c.strokeRect(-g.l/2,-g.w/2,g.l,g.w);c.setLineDash([]);
+ c.strokeStyle=`rgba(${col},.85)`;c.lineWidth=4;c.lineCap='round';c.lineJoin='round';
+ if(g.dir)for(const xx of [-14,4,22]){c.beginPath();c.moveTo(xx-8,-10);c.lineTo(xx,0);c.lineTo(xx-8,10);c.stroke()}
+ c.restore();
+ if(!g.dir){c.fillStyle=`rgba(${col},.55)`;c.font='30px "Russo One",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('P',g.x,g.y)}
+}
+function draw(){
+ c.setTransform(1,0,0,1,0,0);c.fillStyle='#0e0f11';c.fillRect(0,0,cv.width,cv.height);
+ let sx=0,sy=0;if(shake>0){sx=(Math.random()-.5)*14*shake*dpr;sy=(Math.random()-.5)*14*shake*dpr;shake-=1/60}
+ c.setTransform(s,0,0,s,ox+sx,oy+sy);
+ if(!pat)pat=c.createPattern(nz,'repeat');
+ c.fillStyle=pat;c.fillRect(0,0,W,H);
+ c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=3;c.strokeRect(6,6,W-12,H-12);
+ c.strokeStyle='rgba(255,255,255,.82)';c.lineWidth=3;c.lineCap='round';
+ if(!lv.kerb)for(const o of lv.o)if(o.t==='car')bay(o);
+ drawTarget();
+ for(const o of lv.o){if(o.t==='wall')drawWall(o);else if(o.t==='cone')drawCone(o)}
+ for(const o of lv.o)if(o.t==='car')drawCar(o.x,o.y,o.a,o.col,0,false,false);
+ const brk=state==='play'&&keys.b;
+ drawCar(me.x,me.y,me.a,'#e5383b',me.st,brk,true);
+ if(hold>0&&state!=='crash'){const g=lv.g;c.lineWidth=5;c.lineCap='round';c.strokeStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(g.x,g.y,15,0,2*P);c.stroke();
+  c.strokeStyle='#5ed678';c.beginPath();c.arc(g.x,g.y,15,-P/2,-P/2+2*P*Math.min(1,hold/.4));c.stroke()}
+ if(flash>0){c.setTransform(1,0,0,1,0,0);c.fillStyle=`rgba(229,56,59,${flash*.35})`;c.fillRect(0,0,cv.width,cv.height);flash=Math.max(0,flash-.04)}
+ $('clock').textContent=fmt(time);
+}
+let last=0;
+
+const SND=(()=>{let ac=null,on=true,master,engG,eo1,eo2,lp,nzG,nzBuf,beepT=0;
+ try{on=localStorage.getItem('carsnd')!=='0'}catch(e){}
+ function init(){if(ac||!on)return;try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();
+  master=ac.createGain();master.gain.value=.7;master.connect(ac.destination);
+  lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;engG=ac.createGain();engG.gain.value=0;lp.connect(engG);engG.connect(master);
+  eo1=ac.createOscillator();eo1.type='sawtooth';eo2=ac.createOscillator();eo2.type='square';const g2=ac.createGain();g2.gain.value=.35;
+  eo1.connect(lp);eo2.connect(g2);g2.connect(lp);eo1.start();eo2.start();
+  nzBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nzBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const nz=ac.createBufferSource(),nf=ac.createBiquadFilter();nz.buffer=nzBuf;nz.loop=true;nf.type='bandpass';nf.frequency.value=2300;nf.Q.value=7;
+  nzG=ac.createGain();nzG.gain.value=0;nz.connect(nf);nf.connect(nzG);nzG.connect(master);nz.start();
+ }catch(e){ac=null}}
+ function resume(){init();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+ function tone(f,dur,type,vol,f2,delay){if(!ac||!on)return;const t=ac.currentTime+(delay||0),o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';
+  o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05)}
+ function noise(dur,freq,type,vol,delay){if(!ac||!on)return;const t=ac.currentTime+(delay||0),s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=nzBuf;f.type=type;f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(f);f.connect(g);g.connect(master);s.start(t,Math.random()*.5);s.stop(t+dur+.05)}
+ const fx={
+  click:()=>noise(.04,3200,'highpass',.3),
+  nope:()=>tone(110,.2,'square',.12),
+  cone:()=>{tone(230,.16,'triangle',.35,70);noise(.08,1200,'lowpass',.35)},
+  crash:()=>{noise(.7,700,'lowpass',.9);tone(70,.5,'sine',.5,32);noise(.3,3200,'bandpass',.35,.05)},
+  check:()=>{tone(880,.18,'sine',.22);tone(1320,.32,'sine',.22,0,.12)},
+  boost:()=>tone(180,.45,'sawtooth',.16,900),
+  ding:()=>tone(1568,.45,'sine',.16),
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.22,0,i*.12))
+ };
+ function play(n){if(on&&ac)try{fx[n]()}catch(e){}}
+ function engine(active,v,gas,gear,dt,squeal){if(!ac)return;const t=ac.currentTime,sp=Math.abs(v),idle=gear==='P'||gear==='N';
+  const f=idle?(gas?95:42):42+sp*.55+(gas?14:0);
+  eo1.frequency.setTargetAtTime(f,t,.08);eo2.frequency.setTargetAtTime(f*.5,t,.08);lp.frequency.setTargetAtTime(350+sp*4+(gas?400:0),t,.1);
+  engG.gain.setTargetAtTime(on&&active?.08+(gas?.05:0):0,t,.1);
+  nzG.gain.setTargetAtTime(on&&active&&squeal?.11:0,t,.04);
+  if(on&&active&&gear==='R'){beepT-=dt;if(beepT<=0){beepT=.55;tone(1050,.17,'square',.06)}}else beepT=0}
+ function toggle(){on=!on;try{localStorage.setItem('carsnd',on?'1':'0')}catch(e){}
+  if(on)resume();else if(engG){engG.gain.value=0;nzG.gain.value=0}return on}
+ return {resume,play,engine,toggle,get on(){return on}}})();
+const TILT=(()=>{let on=false,val=0,base=null,got=false;
+ function h(e){if(e.gamma==null)return;got=true;const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  const raw=ang===90?e.beta:(ang===-90||ang===270)?-e.beta:e.gamma;if(base===null)base=raw;let d=raw-base;
+  d=Math.abs(d)<3?0:d-Math.sign(d)*3;val=Math.max(-1,Math.min(1,d/30))}
+ async function enable(){try{const D=window.DeviceOrientationEvent;if(!D)return false;
+   if(typeof D.requestPermission==='function'){const r=await D.requestPermission();if(r!=='granted')return false}}catch(e){return false}
+  base=null;got=false;addEventListener('deviceorientation',h);on=true;
+  await new Promise(r=>setTimeout(r,1500));if(!got){disable();return false}return true}
+ function disable(){on=false;removeEventListener('deviceorientation',h);val=0}
+ return {enable,disable,recenter(){base=null},get on(){return on},get val(){return val}}})();
+const sndB=$('sndB'),tiltB=$('tiltB'),tiltNote=$('tiltNote');
+const sndUI=()=>{sndB.classList.toggle('off',!SND.on);sndB.setAttribute('aria-pressed',SND.on)};sndUI();
+document.addEventListener('pointerdown',()=>SND.resume(),{capture:true});
+document.addEventListener('keydown',()=>SND.resume(),{capture:true});
+sndB.addEventListener('click',()=>{SND.toggle();sndUI()});
+tiltB.addEventListener('click',async()=>{
+ if(TILT.on){TILT.disable();tiltB.classList.remove('on');tiltB.textContent='Tilt steering: off';tiltNote.textContent='';return}
+ tiltB.textContent='Checking sensors…';
+ const ok=await TILT.enable();
+ tiltB.classList.toggle('on',ok);tiltB.textContent='Tilt steering: '+(ok?'on':'off');
+ tiltNote.textContent=ok?'Tilt the phone left and right to steer. The angle you hold it at when a level starts counts as straight.'
+  :'Your phone did not share its motion sensor here. The Claude app blocks it, so tilt only works when the game is opened from a normal website.';
+});
+const gEl=$('gear');
+function gearUI(){const i=GE.indexOf(gear);$('knob').style.transform=`translateY(${i*100}%)`;gEl.dataset.g=gear;for(const b of gEl.querySelectorAll('button')){const on=b.dataset.g===gear;b.classList.toggle('sel',on);b.setAttribute('aria-checked',on)}}
+function setGear(g){if(g===gear)return;if(g!=='N'&&Math.abs(me.v)>8){gEl.classList.remove('no');void gEl.offsetWidth;gEl.classList.add('no');toast('Brake to a stop before changing gear');SND.play('nope');return}
+ gear=g;if(state==='play')started=true;SND.play('click');gearUI()}
+let gDrag=null;
+const gRow=e=>{const r=gEl.getBoundingClientRect();return GE[Math.max(0,Math.min(3,Math.floor((e.clientY-r.top)/r.height*4)))]};
+gEl.addEventListener('pointerdown',e=>{e.preventDefault();gDrag=e.pointerId;try{gEl.setPointerCapture(e.pointerId)}catch(_){}setGear(gRow(e))});
+gEl.addEventListener('pointermove',e=>{if(gDrag!==e.pointerId)return;const g=gRow(e);if(g!==gear)setGear(g)});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])gEl.addEventListener(ev,e=>{if(e.pointerId===gDrag)gDrag=null});
+gEl.addEventListener('contextmenu',e=>e.preventDefault());
+const wEl=$('wheel'),wSv=$('wsv');let wShown=null;
+function wheelTick(dt){
+ if(!wHeld){if(TILT.on)wheel=TILT.val;else{const f=2.8*dt;wheel=Math.abs(wheel)<f?0:wheel-Math.sign(wheel)*f}}
+ const v=(!wHeld&&(keys.l||keys.r))?me.st/SMAX:wheel;
+ if(v!==wShown){wShown=v;wSv.style.transform=`rotate(${(v*135).toFixed(1)}deg)`;wEl.setAttribute('aria-valuenow',v.toFixed(2))}
+}
+function frame(ts){const dt=Math.min(.033,Math.max(0,(ts-last)/1000));last=ts;T+=dt;wheelTick(dt);update(dt);SND.engine(state==='play',me.v,keys.g,gear,dt,state==='play'&&keys.b&&Math.abs(me.v)>60);draw();requestAnimationFrame(frame)}
+const wPos=e=>{const r=wEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);return {a:Math.atan2(dy,dx),d:Math.hypot(dx,dy)}};
+wEl.addEventListener('pointerdown',e=>{e.preventDefault();if(wHeld)return;wHeld=true;wId=e.pointerId;wLast=wPos(e).a;wEl.classList.add('on');try{wEl.setPointerCapture(e.pointerId)}catch(_){}});
+wEl.addEventListener('pointermove',e=>{if(!wHeld||e.pointerId!==wId)return;const q=wPos(e);if(q.d<12){wLast=q.a;return}let d=q.a-wLast;if(d>P)d-=2*P;if(d<-P)d+=2*P;wLast=q.a;wheel=Math.max(-1,Math.min(1,wheel+d/(P*.75)))});
+const wOff=e=>{if(e.pointerId!==wId)return;wHeld=false;wId=null;wEl.classList.remove('on')};
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])wEl.addEventListener(ev,wOff);
+wEl.addEventListener('contextmenu',e=>e.preventDefault());
+
+for(const b of document.querySelectorAll('[data-k]')){
+ const k=b.dataset.k;
+ const on=e=>{e.preventDefault();keys[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}};
+ const off=()=>{keys[k]=0;b.classList.remove('on')};
+ b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off);
+ b.addEventListener('contextmenu',e=>e.preventDefault());
+}
+const KM={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'g',ArrowDown:'b',' ':'b'};
+addEventListener('keydown',e=>{const k=KM[e.key];if(k){keys[k]=1;e.preventDefault();return}const g=e.key.toUpperCase();if(!e.repeat&&GE.includes(g)&&state==='play')setGear(g)});
+addEventListener('keyup',e=>{const k=KM[e.key];if(k)keys[k]=0});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)start(+b.dataset.i)});
+$('menuB').addEventListener('click',openMenu);
+$('loseMenuB').addEventListener('click',openMenu);
+$('restartB').addEventListener('click',()=>start(li));
+$('retryB').addEventListener('click',()=>start(li));
+$('againB').addEventListener('click',()=>start(li));
+$('nextB').addEventListener('click',()=>li<LV.length-1?start(li+1):openMenu());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+reset();renderMenu();requestAnimationFrame(frame);
+}
+</script>
+</body></html>
