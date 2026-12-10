@@ -10,7 +10,7 @@ app/src/main/assets/index.html      launcher menu with 4 game cards
 app/src/main/assets/parkit.html     Park It: parking puzzle (2D canvas)
 app/src/main/assets/obstacle.html   Obstacle Run: 6 obstacle maps (2D canvas)
 app/src/main/assets/racer.html      Globe Racer: top-down lap racer, 7 country tracks incl. Colombo 7
-app/src/main/assets/cockpit.html    Cockpit Racer: first-person 3D version of Globe Racer (three.js r128)
+app/src/main/assets/cockpit.html    Phantom: first-person 3D version of Globe Racer (three.js r128)
 app/src/main/assets/three.min.js    three.js r128, loaded locally so the app works offline
 .github/workflows/build-apk.yml     GitHub Actions: builds the APK, uploads it as an artifact, and on main publishes it as a GitHub Release
 .github/workflows/deploy-web.yml    GitHub Actions: deploys the assets folder to GitHub Pages on main (web / iPhone version)
@@ -43,7 +43,7 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 
 ## Multiplayer (mp.js)
 
-- Globe Racer and Cockpit Racer players can race each other, on Android (file://) and the web version alike. Up to 4 players, 3 laps, no AI.
+- Globe Racer and Phantom players can race each other, on Android (file://) and the web version alike. Up to 4 players, 3 laps, no AI.
 - Connection: PeerJS over WebRTC. The free public PeerJS server (0.peerjs.com) only introduces the phones; race data goes phone to phone. Peer ids are `cargames-race-<CODE>` for hosts.
 - ICE servers: Google STUN plus PeerJS's free TURN relays (eu-0/us-0.turn.peerjs.com, user peerjs/peerjsp). Keep the TURN entry: without it phones on mobile data or different networks can't connect (this was the "Could not connect" bug in Dec 2026).
 - Once players are linked, losing the PeerJS server (app switched, network blip) is not fatal: errors in `SIGNAL_ERR` only trigger `peer.reconnect()`. Lobby drop timeout is 60 s (`LOBBY_DROP_MS`), in-race 15 s; coming back to the page (`visibilitychange`) resets everyone's timers. Join gives up after 25 s (`JOIN_MS`) and says whether the server, the code or the phone-to-phone link failed.
@@ -53,10 +53,10 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 - Only tracks both games have (the first 7) can be picked when a Globe Racer player is in the lobby. Vehicles one game lacks show as `sports` in the other.
 - Testing without the public server: run a local PeerJS server (npm `peer`, ExpressPeerServer on 127.0.0.1:9000, path `/`) and set `localStorage['cargames-mpserver']='{"host":"127.0.0.1","port":9000,"path":"/","secure":false}'` in each test page.
 
-## Cockpit Racer (cockpit.html): where things are
+## Phantom (cockpit.html): where things are
 
-- `TRACKS`: 14 tracks: France, Amazon, USA, India, China, Sri Lanka, Colombo 7, Space City, Cyberpunk, Ice Mountains, Grand Prix (long formula circuit; `f1AI`: rivals drive F1 cars when the player does), Christmas, Pirate Cove, Factory City. Append new tracks at the end: best times and multiplayer use the index, and Globe Racer only has the first 7. Per-track flags: `night`, `space`, `cyber`, `snow`, `ice` (low grip), `lowg` (low gravity jumps), `eiffel`, `over:[{style}]` (overpass), `tunnel:{len,style}`, `canyon` (high bridge).
-- Track scenery options: `props` (random, `[kind,count,rMin,rMax]`), `side` (rows facing the road: `[kind,count,r,gap,from,to,faceDeg,side]`), `deco` (fixed `{k,x,y,r,rot}` set pieces, e.g. ships in the sea), `noFans` (no spectators at the start line). Appending to an existing track's `props` keeps the earlier props in place (same random sequence).
+- `TRACKS`: 14 tracks: France, Amazon, USA, India, China, Sri Lanka, Colombo 7, Space City, Cyberpunk, Ice Mountains, Grand Prix (long formula circuit; `f1AI`: rivals drive F1 cars when the player does), Christmas, Pirate Cove, Factory City. Append new tracks at the end: best times and multiplayer use the index, and Globe Racer only has the first 7. Per-track flags: `night`, `space`, `cyber`, `snow`, `ice` (low grip), `lowg` (low gravity jumps), `eiffel`, `over:[{style}]` (overpass), `tunnel:{len,style}`, `canyon` (high bridge). Over styles: usa, china, factory (pipe bridge). Tunnel styles: cyber, ice, factory (drive-through hall), cave (treasure cave); `tunnel.lo/hi` limit where on the lap it goes. `deck:{len,lo,hi}` is a wooden deck over water (a bridge run with planks, the ground dug out beside it, rails you hit). `grove:{len,lo,hi,kinds,bush}` lines the road with dense trees. `santa` flies a sleigh over the map; `patches` paints colour blotches on the ground.
+- Track scenery options: `props` (random, `[kind,count,rMin,rMax]`), `side` (rows facing the road: `[kind,count,r,gap,from,to,faceDeg,side]`), `deco` (fixed `{k,x,y,r,rot}` set pieces, e.g. ships in the sea), `noFans` (no spectators at the start line). `spots:[{k,at,w,d,...}]` places a block of scenery beside the road near lap fraction `at` (`spotFill`): `plaza` (church, tree, stalls, crowd, kids who run round a snowman, label), `farm` (fence, barn, sheep or `crop`, tractor), `rink` (skating kids), `yard` (parked trucks, containers), `camp` (tents, campfire). Peds may have `sc` (size, kids .6) and `orb` (run in a circle). Appending to an existing track's `props` keeps the earlier props in place (same random sequence).
 - `SOLID`: which prop kinds the car hits (radius factor). Every new prop kind needs an entry or the car drives through it (this was the bug on the last 3 maps in Dec 2026). `GEN`: stand-in shapes for model-only kinds; the model is scaled to the stand-in's height.
 - `scenery(D,T,seed)`: generates props, crossings, signs, the parking lot, and the structures (`feat.struct`, `feat.zones`, `feat.cD` canyon depth).
 - `BODY`, `PROF`, `GEO`: vehicle stats, engine-sound profiles and box-car geometry. Vehicles: sports, sedan, suv, pickup, tuk, moto, bug, super, f1, truck.
@@ -66,9 +66,11 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
   - On top of it: the sharp road ribbon and decals (`roads`), instanced scenery (`propsTo`) and structures (`structs`).
   - Also in W3: tyre smoke and skid marks (`fxTick`), the rear-view mirror (scissor render) and bloom post-processing (`QS` quality presets).
 - UI (`cockpit`, `hud`, `pedalTick`, `CTRL`, `ARW`, `STEER`, `GQ`): cockpit overlay, HUD, pedals (GO/BACK auto gearbox), arrow-button mode, steering sensitivity, graphics quality.
-- localStorage keys: `globeracer-car`, `globecockpit-best`, `cockpit-laps`, `cockpit-steer`, `cockpit-ctrl`, `cockpit-gfx`.
+- localStorage keys: `globeracer-car`, `globecockpit-best`, `cockpit-laps`, `cockpit-steer`, `cockpit-ctrl`, `cockpit-gfx`, `cockpit-cam` (in car / chase).
+- Camera: `CAM` 'in' or 'chase' (button in the top bar, also in Settings). Chase draws your own car (`carMesh`) and skips the cockpit overlay and mirror.
+- Main menu: track grid opens the track card (`trackCard`: map line `drawTrackMap`, difficulty `trackRating`, stats, Play/Exit). Garage has a second colour (`paint2`) for model cars with two main colours (`findPaint` returns both).
 
-## Cockpit Racer graphics (Dec 2026 upgrade)
+## Phantom graphics (Dec 2026 upgrade)
 
 - Rollback point before the upgrade: branch `backup/before-graphics-upgrade`.
 - `QS` presets: `pr` pixel-ratio cap, `bloom`, `aniso`, `fx` particle scale, `sh` shadow map size (0 = off), `scast` scenery casts shadows, `std` PBR materials on scenery. Low = no shadows/bloom, unlit ground, no clouds.
@@ -91,5 +93,5 @@ To drive the game from a test, expose internals by appending a hook after the la
 - Multiplayer: name tags over cars, a results table for everyone, an own TURN server (the PeerJS free relay has no uptime guarantee).
 
 - Real-time shadows; night races with headlights; rain.
-- New tracks, vehicles and structures in the top-down Globe Racer (they exist only in Cockpit Racer).
+- New tracks, vehicles and structures in the top-down Globe Racer (they exist only in Phantom).
 - Proper release signing (own keystore) and a Play Store build (AAB).

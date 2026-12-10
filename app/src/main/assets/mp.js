@@ -1,4 +1,4 @@
-// Multiplayer for Globe Racer and Cockpit Racer.
+// Multiplayer for Globe Racer and Phantom (cockpit.html).
 // One phone hosts a race and gets a 4-letter code; friends join with the code over the internet.
 // Phones talk directly over WebRTC (PeerJS); the free PeerJS cloud server only introduces them.
 // The host relays every car's position to everyone (star network, up to 4 players).
@@ -8,7 +8,7 @@
   const MAXP = 4, SEND_MS = 66, PING_MS = 2000, DROP_MS = 15000, LOBBY_DROP_MS = 60000, JOIN_MS = 25000, PROTO = 1;
   const PREFIX = 'cargames-race-';
   const SLOTS = [[40, 26], [40, -26], [110, 26], [110, -26]];   // grid: [track distance, lateral offset]
-  const GAME = /cockpit/.test(location.pathname) ? 'Cockpit Racer' : 'Globe Racer';
+  const GAME = /cockpit/.test(location.pathname) ? 'Phantom' : 'Globe Racer';
   const RIVAL_PAINTS = ['#2f6fe0', '#ffbe0b', '#06d6a0', '#8338ec', '#ff006e', '#f2f2f2'];
   const CODE_ABC ='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const $ = id => document.getElementById(id);
@@ -282,7 +282,7 @@
     const list = () => '<div class="gl">Players (' + players.length + '/' + MAXP + ')</div><div class="mp-pl">' +
       players.map(p => '<div><b>' + esc(p.name) + (p.id === myId ? ' (you)' : '') + (p.host ? ' ★' : '') + '</b><span>' + esc(p.game || '') + (p.st ? ' · ' + esc(p.st) : '') + '</span></div>').join('') + '</div>';
     if (view === 'home') {
-      h = '<p>Race friends on their own phones, over the internet. Android and iPhone, Globe Racer and Cockpit Racer can all race together. One person hosts and shares the code.</p>' +
+      h = '<p>Race friends on their own phones, over the internet. Android and iPhone, Globe Racer and Phantom can all race together. One person hosts and shares the code.</p>' +
         '<div class="gl">Your name</div><input id="mpName" class="mp-in" maxlength="14" placeholder="Player" value="' + esc(name) + '" autocomplete="off">' +
         '<button class="btn primary mp-w" id="mpHost">Host a race</button>' +
         '<div class="gl">Join a friend’s race</div><div class="row"><input id="mpCode" class="mp-in mp-code-in" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn ghost" id="mpJoin">Join</button></div>' +
@@ -319,7 +319,7 @@
     else if (t.classList.contains('tk')) { pickTrack = +t.dataset.i; toAll(lobbyMsg()); render(); }
   }
   function share() {
-    const text = 'Race me in Car Games! Open Globe Racer or Cockpit Racer, tap Multiplayer and join with code ' + code;
+    const text = 'Race me in Car Games! Open Globe Racer or Phantom, tap Multiplayer and join with code ' + code;
     if (navigator.share) navigator.share({ text }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => G.toast('Invite copied: send it to your friends'), () => G.toast('Code: ' + code));
     else G.toast('Code: ' + code);

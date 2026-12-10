@@ -1,4 +1,4 @@
-Car Games - Android app (Park It, Obstacle Run, Globe Racer, Cockpit Racer)
+Car Games - Android app (Park It, Obstacle Run, Globe Racer, Phantom)
 
 Build the APK:
 1. Open this folder in Android Studio (File > Open > CarGames).
@@ -22,8 +22,8 @@ The games are also published at https://nuwankirillawala.github.io/CarGames/ on 
 Open that link in Safari, tap Share > Add to Home Screen. It opens full screen like an app and works offline
 after the first visit. In a game, tap "All games" in the game's menu to return to the game list.
 
-Multiplayer (Globe Racer and Cockpit Racer):
-1. Everyone opens Globe Racer or Cockpit Racer and taps "Multiplayer: race friends". Phones need internet.
+Multiplayer (Globe Racer and Phantom):
+1. Everyone opens Globe Racer or Phantom and taps "Multiplayer: race friends". Phones need internet.
 2. One person taps "Host a race" and shares the 4-letter code.
 3. Friends type the code and tap Join. Android and iPhone, and both racers, can race together (up to 4).
 4. The host picks a track and taps Start race. After the race, everyone goes back to the lobby for the next one.
