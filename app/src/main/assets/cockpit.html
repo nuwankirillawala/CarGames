@@ -1122,7 +1122,7 @@ if(window.THREE){
   <div class="ov" id="settings"><div class="card">
    <h2>Settings</h2>
    <div class="gl">Graphics</div>
-   <div class="seg" id="gfxB" role="radiogroup" aria-label="Graphics quality"><button data-q="low" role="radio">Low</button><button data-q="medium" role="radio">Medium</button><button data-q="high" role="radio">High</button></div>
+   <div class="seg" id="gfxB" role="radiogroup" aria-label="Graphics quality"><button data-q="auto" role="radio">Auto</button><button data-q="low" role="radio">Low</button><button data-q="medium" role="radio">Medium</button><button data-q="high" role="radio">High</button></div>
    <p class="note" id="gfxTip" style="margin:-4px 0 0"></p>
    <div class="gl">Laps per race</div>
    <div class="seg" id="lapsB" role="radiogroup" aria-label="Laps per race"><button data-l="1" role="radio">1</button><button data-l="2" role="radio">2</button><button data-l="3" role="radio">3</button><button data-l="5" role="radio">5</button><button data-l="8" role="radio">8</button></div>
@@ -2127,7 +2127,7 @@ const MODELS=(()=>{const cars={},props={},pcache=new Map(),icache=new Map();let 
   s.traverse(n=>{if(!n.isMesh)return;const g=n.geometry.clone();g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(M,n.matrixWorld));parts.push({geo:g,mat:n.material})});return {parts}}
  return {load,car,prop:k=>props[k]||null,get ver(){return ver},get status(){return status}}})();
 MODELS.load();
-const W3=(()=>{let shF=0,LITG=false,GN=null,mVer=-1,ovCars=[],R=null,comp=null,bloomP=null,gradeP=null,envRT=null,pmrem=null,prNow=1,prMax=1,fAvg=1/60,adT=0,skid=null,puffs=[],skLast=[],road=null,hemi=null,dl=null,snow=null,scene,cam,rcam,built=-1,world=null,aiG=null,aisRef=null,pedI=null,signs=[],sky=null,fail=false,sw=0,sh=0,pitch=0,roll=0,hgt=null;
+const W3=(()=>{let shF=0,sinceB=0,slowN=0,LITG=false,GN=null,mVer=-1,ovCars=[],R=null,comp=null,bloomP=null,gradeP=null,envRT=null,pmrem=null,prNow=1,prMax=1,fAvg=1/60,adT=0,skid=null,puffs=[],skLast=[],road=null,hemi=null,dl=null,snow=null,scene,cam,rcam,built=-1,world=null,aiG=null,aisRef=null,pedI=null,signs=[],sky=null,fail=false,sw=0,sh=0,pitch=0,roll=0,hgt=null;
  const DS=()=>THREE.DoubleSide;
  const ctex=(w,h,fn,rep)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;fn(cv.getContext('2d'),w,h);const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(QS[GQ].aniso,R.capabilities.getMaxAnisotropy());if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}return t};
  function grain(g,w,h,n,a){for(let i=0;i<n;i++){g.fillStyle=Math.random()<.5?`rgba(0,0,0,${a*Math.random()})`:`rgba(255,255,255,${a*.7*Math.random()})`;const r=Math.random()*1.6+.4;g.fillRect(Math.random()*w,Math.random()*h,r,r)}}
@@ -2273,7 +2273,7 @@ const W3=(()=>{let shF=0,LITG=false,GN=null,mVer=-1,ovCars=[],R=null,comp=null,b
  function setupComp(){comp=null;bloomP=null;gradeP=null;if(!QS[GQ].bloom||!THREE.EffectComposer||!THREE.UnrealBloomPass)return;try{
   const rt=new THREE.WebGLRenderTarget(4,4,{type:R.capabilities.isWebGL2?THREE.HalfFloatType:THREE.UnsignedByteType});comp=new THREE.EffectComposer(R,rt);comp.addPass(new THREE.RenderPass(scene,cam));
   bloomP=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.4,.4,.9);comp.addPass(bloomP);gradeP=new THREE.ShaderPass(GRADE);comp.addPass(gradeP);comp.setPixelRatio(prNow);comp.setSize(sw||4,sh||4)}catch(e){comp=null}}
- function shadowCfg(){const n=QS[GQ].sh;R.shadowMap.enabled=!!n;dl.castShadow=!!n&&LITG;if(dl.shadow.map){dl.shadow.map.dispose();dl.shadow.map=null}if(n)dl.shadow.mapSize.set(n,n)}
+ function shadowCfg(){const n=QS[GQ].sh;R.shadowMap.enabled=!!n;R.shadowMap.type=GQ==='high'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;dl.castShadow=!!n&&LITG;if(dl.shadow.map){dl.shadow.map.dispose();dl.shadow.map=null}if(n)dl.shadow.mapSize.set(n,n)}
  function setQuality(){if(!R)return;prMax=prNow=Math.min(2,devicePixelRatio||1,QS[GQ].pr);R.setPixelRatio(prNow);sw=sh=0;shadowCfg();setupComp();built=-1}
  const col=h=>new THREE.Color(h).convertSRGBToLinear();
  const SUN=new THREE.Vector3(-.45,1,-.35).normalize();
@@ -2437,9 +2437,9 @@ const W3=(()=>{let shF=0,LITG=false,GN=null,mVer=-1,ovCars=[],R=null,comp=null,b
   g.font=fs+'px "Russo One",sans-serif';g.fillStyle='rgba(16,17,20,.72)';rr(g,0,0,cv.width,cv.height,cv.height/2);g.fill();g.strokeStyle=big?'#ffcc00':'rgba(255,255,255,.5)';g.lineWidth=4;rr(g,2,2,cv.width-4,cv.height-4,cv.height/2-2);g.stroke();
   g.fillStyle=big?'#ffcc00':'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,cv.width/2,cv.height/2+2);
   const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,fog:false,depthTest:true}));const H=24;s.scale.set(H*cv.width/cv.height,H,1);return s}
- function build(){init();if(!R)return;dispose(world);dispose(aiG);aiG=null;aisRef=null;built=ti;world=new THREE.Group();signs=[];const F=SC.feat;
+ function build(){init();if(!R)return;sinceB=0;dispose(world);dispose(aiG);aiG=null;aisRef=null;built=ti;world=new THREE.Group();signs=[];const F=SC.feat;
   const [top,hor]=SKY[D.n]||SKY.France;scene.background=col(hor);scene.fog=D.cyber?new THREE.Fog(col('#160d22'),300,1500):D.space?new THREE.Fog(col('#120f26'),900,2700):D.snow?new THREE.Fog(col(hor),500,2600):new THREE.Fog(col(hor),650,2300);
-  LITG=!D.night;mVer=MODELS.ver;hemi.intensity=D.night?.42:D.snow?.95:.82;hemi.color.set(D.night?0x9fb4ff:0xffffff);hemi.groundColor.set(D.night?0x201a30:0x5a6448);dl.intensity=D.night?.32:D.snow?.5:.55;{const k=1/(hemi.intensity+dl.intensity*SUN.y);GN=new THREE.Color(k,k,k)}dl.castShadow=!!QS[GQ].sh&&LITG;dl.color.set(D.cyber?0xff9bea:D.space?0x9fd8ff:0xfff4e0);
+  LITG=!D.night&&!!QS[GQ].sh;mVer=MODELS.ver;hemi.intensity=D.night?.42:D.snow?.95:.82;hemi.color.set(D.night?0x9fb4ff:0xffffff);hemi.groundColor.set(D.night?0x201a30:0x5a6448);dl.intensity=D.night?.32:D.snow?.5:.55;{const k=1/(hemi.intensity+dl.intensity*SUN.y);GN=new THREE.Color(k,k,k)}dl.castShadow=!!QS[GQ].sh&&LITG;dl.color.set(D.cyber?0xff9bea:D.space?0x9fd8ff:0xfff4e0);
   world.add(skyDome());sky=world.children[0];snow=null;if(LITG&&!D.cyber&&!D.space)skyDeco(sky);
   if(D.space){const n=1400,pp=new Float32Array(n*3);for(let i=0;i<n;i++){const u=Math.random()*2-1,a=Math.random()*2*P,r=Math.sqrt(1-u*u);pp[i*3]=Math.cos(a)*r*2600;pp[i*3+1]=Math.abs(u)*2600*.95+60;pp[i*3+2]=Math.sin(a)*r*2600}
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pp,3));sky.add(new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false})));
@@ -2468,12 +2468,15 @@ const W3=(()=>{let shF=0,LITG=false,GN=null,mVer=-1,ovCars=[],R=null,comp=null,b
   cloudTex=cloudTex||ctex(256,128,(g,W,H)=>{for(let i=0;i<14;i++){const x=40+Math.random()*(W-80),y=H*.45+Math.random()*H*.25,r=18+Math.random()*34,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2)}});
   const sd=new THREE.Vector3(SUN.x,.32,SUN.z).normalize(),sun=new THREE.Sprite(new THREE.SpriteMaterial({map:sunTex,color:0xffffff,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true}));
   sun.position.copy(sd).multiplyScalar(2500);sun.scale.set(900,900,1);sky.add(sun);
-  const tint=new THREE.Color(D.snow?'#e8eef6':'#ffffff');for(let i=0;i<11;i++){const a=i/11*2*P+Math.random()*.4,el=.07+Math.random()*.12,cl=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,color:tint,depthWrite:false,fog:false,transparent:true,opacity:.55+Math.random()*.3}));
+  const tint=new THREE.Color(D.snow?'#e8eef6':'#ffffff');for(let i=0,nC=GQ==='high'?11:6;i<nC;i++){const a=i/11*2*P+Math.random()*.4,el=.07+Math.random()*.12,cl=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,color:tint,depthWrite:false,fog:false,transparent:true,opacity:.55+Math.random()*.3}));
    cl.position.set(Math.cos(a)*2500,Math.sin(el)*2500,Math.sin(a)*2500);const w=700+Math.random()*600;cl.scale.set(w,w*.42,1);sky.add(cl)}}
  const dm=new THREE.Object3D();
  function place3(o,x,y,a,lift,onRoad){const H=onRoad?roadH:groundH,h=H(x,y),ca=Math.cos(a),sa=Math.sin(a),hf=H(x+ca*24,y+sa*24),hb=H(x-ca*24,y-sa*24);o.position.set(x,h+(lift||0),y);o.rotation.set(0,-a,Math.atan2(hf-hb,48))}
  function render(dt,W,H){if(!init())return false;if(built!==ti||mVer!==MODELS.ver&&state!=='race'&&state!=='count')build();
-  fAvg=fAvg*.95+dt*.05;adT+=dt;if(adT>1.6){adT=0;let np=prNow;if(fAvg>1/38&&prNow>.7)np=Math.max(.7,prNow-.15);else if(fAvg<1/55&&prNow<prMax)np=Math.min(prMax,prNow+.1);if(np!==prNow){prNow=np;R.setPixelRatio(prNow);if(comp)comp.setPixelRatio(prNow);sw=0}}
+  fAvg=fAvg*.95+dt*.05;adT+=dt;sinceB+=dt;if(adT>1.6){adT=0;let np=prNow;
+   /* Auto: still under ~40 fps at the lowest resolution for ~5 s of racing? step the level down (High > Medium > Low) */
+   if(GMODE==='auto'&&state==='race'&&sinceB>5&&GQ!=='low'&&fAvg>1/40&&prNow<=.75)slowN++;else slowN=0;
+   if(slowN>=3){slowN=0;GQ=GQ==='high'?'medium':'low';try{localStorage.setItem('cockpit-gfx-auto',GQ)}catch(_){}setQuality();toast('Graphics set to '+GQ_NAME[GQ]+' to keep the game smooth');return true}if(fAvg>1/38&&prNow>.7)np=Math.max(.7,prNow-.15);else if(fAvg<1/55&&prNow<prMax)np=Math.min(prMax,prNow+.1);if(np!==prNow){prNow=np;R.setPixelRatio(prNow);if(comp)comp.setPixelRatio(prNow);sw=0}}
   if(W!==sw||H!==sh){sw=W;sh=H;R.setSize(W,H,false);if(comp)comp.setSize(W,H)}
   if(aisRef!==ais){dispose(aiG);aiG=new THREE.Group();for(const ai of ais){const m=carMesh(ai.cfg);if(D.night)carGlow(m,ai.cfg.body);ai.m3=m;aiG.add(m)}scene.add(aiG);aisRef=ais}
   for(const ai of ais)if(ai.m3)place3(ai.m3,ai.x,ai.y,ai.a,0,!ai.free&&Math.abs(ai.off)<ROADW/2+20);
@@ -2582,7 +2585,8 @@ function cockpit(W,H){const key=[cw,ch,car.paint,car.stripe,car.sc,car.body,CTRL
  const mr=mirrorRect(W,H);c.fillStyle='#16171a';c.fillRect(W/2-4,0,8,mr.y+4);c.lineWidth=5;c.strokeStyle='#141518';rr(c,mr.x+1.5,mr.y+1.5,mr.w-3,mr.h-3,10);c.stroke();
  c.lineWidth=1.5;c.strokeStyle='rgba(255,255,255,.18)';rr(c,mr.x+4,mr.y+4,mr.w-8,mr.h-8,8);c.stroke()}
 /* HUD panels: dark glass with a hairline edge */
-function glass(x,y,w,h,r){const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(32,34,42,.8)');g.addColorStop(1,'rgba(9,10,13,.66)');c.fillStyle=g;rr(c,x,y,w,h,r);c.fill();c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=1;c.stroke()}
+const GLC=new Map();
+function glass(x,y,w,h,r){const k=y+'|'+h;let g=GLC.get(k);if(!g){if(GLC.size>24)GLC.clear();g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(32,34,42,.8)');g.addColorStop(1,'rgba(9,10,13,.66)');GLC.set(k,g)}c.fillStyle=g;rr(c,x,y,w,h,r);c.fill();c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=1;c.stroke()}
 function hud(W,H){c.setTransform(dpr,0,0,dpr,0,0);const pl=place();
  glass(8,12,96,62,14);
  c.fillStyle='#fff';c.font='26px "Russo One",sans-serif';c.textAlign='left';c.textBaseline='alphabetic';c.fillText(ord(pl),17,42);
@@ -2660,10 +2664,24 @@ for(const [id,k] of [['arL','l'],['arR','r']]){const b=$(id);const on=e=>{e.prev
 ctrlUI();
 
 /* graphics quality: low / medium / high, saved on the phone */
-let GQ='medium';try{const v=localStorage.getItem('cockpit-gfx');if(QS[v])GQ=v}catch(e){}
-const GQ_TIP={low:'Fastest. No glow effects, lower resolution. Best for older phones.',medium:'Sharp roads, neon glow and colour grading. Good for most phones.',high:'Full resolution and stronger glow. Needs a recent phone.'};
-function gfxUI(){for(const b of $('gfxB').children){const on=b.dataset.q===GQ;b.classList.toggle('sel',on);b.setAttribute('aria-checked',on)}$('gfxTip').textContent=GQ_TIP[GQ]+' The game also lowers the resolution by itself if it starts to slow down.'}
-$('gfxB').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||b.dataset.q===GQ)return;GQ=b.dataset.q;try{localStorage.setItem('cockpit-gfx',GQ)}catch(_){}gfxUI();W3.setQuality()});
+/* Graphics: GMODE is what the player picked (auto/low/medium/high); GQ is the level in use.
+   Auto picks a level from the phone's GPU, memory and cores, and steps down if the game keeps running slowly. */
+let GMODE='auto';try{const v=localStorage.getItem('cockpit-gfx');if(v==='auto'||QS[v])GMODE=v}catch(e){}
+function detectGQ(){try{const sv=localStorage.getItem('cockpit-gfx-auto');if(QS[sv])return sv}catch(e){}
+ let gpu='';try{const cv=document.createElement('canvas'),gl=cv.getContext('webgl');if(gl){const ext=gl.getExtension('WEBGL_debug_renderer_info');gpu=String(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));const lc=gl.getExtension('WEBGL_lose_context');if(lc)lc.loseContext()}}catch(e){}
+ const mem=navigator.deviceMemory||4,cores=navigator.hardwareConcurrency||4,mobile=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches;
+ if(/SwiftShader|llvmpipe|Software|Mali-[34]\d\d|Mali-T|Mali-G5[0-2]|Adreno \(TM\) [2-5]\d\d|PowerVR/i.test(gpu)||mem<=2||mobile&&cores<=4)return 'low';
+ if(!mobile)return 'high';
+ if(mem>=6&&/Adreno \(TM\) (6[5-9]\d|[7-9]\d\d)|Mali-G7[1-9]|Mali-G\d{3}|Immortalis|Xclipse/i.test(gpu))return 'high';
+ return 'medium'}
+let GQ=GMODE==='auto'?detectGQ():GMODE;
+const GQ_TIP={low:'Fastest. No shadows or glow, fewer particles. Best for older phones.',medium:'Car shadows, neon glow and colour grading. Good for most phones.',high:'Full resolution, soft shadows from trees and buildings, richer materials and stronger glow. Needs a recent phone.'};
+const GQ_NAME={low:'Low',medium:'Medium',high:'High'};
+function gfxUI(){for(const b of $('gfxB').children){const on=b.dataset.q===GMODE;b.classList.toggle('sel',on);b.setAttribute('aria-checked',on)}
+ $('gfxTip').textContent=(GMODE==='auto'?'Auto is using '+GQ_NAME[GQ]+' on this phone and lowers it if the game starts to slow down. ':'')+GQ_TIP[GQ]+' 3D models: '+MODELS.status}
+$('gfxB').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||b.dataset.q===GMODE)return;GMODE=b.dataset.q;
+ try{localStorage.setItem('cockpit-gfx',GMODE);if(GMODE==='auto')localStorage.removeItem('cockpit-gfx-auto')}catch(_){}
+ const q=GMODE==='auto'?detectGQ():GMODE;if(q!==GQ){GQ=q;W3.setQuality()}gfxUI()});
 
 function dmgText(){const c={dent:0,scratch:0,crack:0};for(const m of me.dmg)c[m.t]++;const lights=Object.keys(me.broken).length,parts=[];
  if(c.dent)parts.push(c.dent+(c.dent>1?' dents':' dent'));if(c.scratch)parts.push(c.scratch+(c.scratch>1?' scratches':' scratch'));if(c.crack)parts.push('cracked windscreen');if(lights)parts.push(lights>1?'both headlights broken':'a broken headlight');
@@ -2717,7 +2735,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 load(0);applyTrans();renderMenu();requestAnimationFrame(frame);
 // Bridge for mp.js (multiplayer): the game's variables live in this block, so share them through one object.
-window.GAME={get me(){return me},get ais(){return ais},set ais(v){ais=v},get T(){return T},get state(){return state},set state(v){state=v},get time(){return time},get car(){return car},get LAPS(){return LAPS},set LAPS(v){try{LAPS=v}catch(e){}},TRACKS,BODY,at,placeAI,start,show,toast,openMenu,MODELS};
+window.GAME={get me(){return me},get ais(){return ais},set ais(v){ais=v},get T(){return T},get state(){return state},set state(v){state=v},get time(){return time},get car(){return car},get LAPS(){return LAPS},set LAPS(v){try{LAPS=v}catch(e){}},get gfx(){return GMODE+'/'+GQ},TRACKS,BODY,at,placeAI,start,show,toast,openMenu,MODELS};
 }
 </script>
 </body></html>

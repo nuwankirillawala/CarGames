@@ -19,6 +19,9 @@ app/src/main/assets/sw.js           service worker for offline play; __BUILD__ i
 app/src/main/assets/manifest.webmanifest, icon-*.png, apple-touch-icon.png   home-screen app metadata and icons
 app/src/main/assets/mp.js           online multiplayer for racer.html + cockpit.html (host/join with a 4-letter code)
 app/src/main/assets/peerjs.min.js   PeerJS 1.5.5 (WebRTC), bundled so the app needs no CDN
+app/src/main/assets/GLTFLoader.js   three.js r128 GLTFLoader, for the optional models in models/
+app/src/main/assets/models/        optional CC0 .glb models + models.json manifest + README.txt (download list)
+app/src/main/assets/fonts/         Russo One + Rubik woff2 (SIL OFL), used by cockpit.html
 ```
 
 Each game is one self-contained HTML file (inline CSS + JS, no build step). Edit the HTML directly.
@@ -59,6 +62,16 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
   - Also in W3: tyre smoke and skid marks (`fxTick`), the rear-view mirror (scissor render) and bloom post-processing (`QS` quality presets).
 - UI (`cockpit`, `hud`, `pedalTick`, `CTRL`, `ARW`, `STEER`, `GQ`): cockpit overlay, HUD, pedals (GO/BACK auto gearbox), arrow-button mode, steering sensitivity, graphics quality.
 - localStorage keys: `globeracer-car`, `globecockpit-best`, `cockpit-laps`, `cockpit-steer`, `cockpit-ctrl`, `cockpit-gfx`.
+
+## Cockpit Racer graphics (Dec 2026 upgrade)
+
+- Rollback point before the upgrade: branch `backup/before-graphics-upgrade`.
+- `QS` presets: `pr` pixel-ratio cap, `bloom`, `aniso`, `fx` particle scale, `sh` shadow map size (0 = off), `scast` scenery casts shadows, `std` PBR materials on scenery. Low = no shadows/bloom, unlit ground, no clouds.
+- `GMODE` = player's choice (auto/low/medium/high, localStorage `cockpit-gfx`); `GQ` = level in use. Auto: `detectGQ()` from GPU string, deviceMemory, cores; W3.render steps the level down after ~5 s under 40 fps at minimum resolution and remembers it in `cockpit-gfx-auto`.
+- `MODELS` (before W3): loads models/models.json and the .glb files listed there. Cars are turned to face +x (from wheel node names, or `forward` in the manifest), scaled to BODY length, sat on y=0, and the most-used body colour is repainted per rival. Props are baked to 1 unit tall and instanced; `CAP()` in propsTo captures the primitive shapes a prop would have made, keeps its height, and places the model instead. Only rivals and scenery use models; the player's car views (garage/pause/win) keep the code-built car because they show stripes, numbers and damage.
+- Lighting: daytime ground/roads are MeshLambert (colour `GN` normalises hemi+sun to the old unlit brightness) and receive shadows; the shadow box (840 units) follows the player, `shadowMap.autoUpdate=false` with one update per frame (Medium: every other frame) so the mirror render doesn't redraw shadows.
+- Effects (visual only): `W3.crash()` sparks/leaves/smoke from `crashFx` and car bumps, `hitFlash()` red edge flash, rival exhaust puffs, night head/tail light sprites (`carGlow`).
+- Debug: `GAME.gfx` ("auto/medium"), `GAME.MODELS.status`.
 
 ## Testing
 
