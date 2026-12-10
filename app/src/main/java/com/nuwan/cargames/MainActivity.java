@@ -24,6 +24,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);          // keeps best times, car setup, difficulty
         s.setAllowFileAccess(true);
+        // Lets the games load their own optional 3D model files (assets/models/*.glb) from file:// pages.
+        s.setAllowFileAccessFromFileURLs(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportZoom(false);
         s.setUseWideViewPort(true);

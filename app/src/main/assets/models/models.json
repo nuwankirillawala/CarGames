@@ -1,0 +1,19 @@
+{
+  "_help": "Optional 3D models for Cockpit Racer. See README.txt. Paths are relative to this folder. A car entry can also be {\"file\": \"x.glb\", \"forward\": \"+z\", \"scale\": 1}. Missing files are skipped and the built-in shapes are used.",
+  "cars": {
+    "sports": "sedan-sports.glb",
+    "sedan": "sedan.glb",
+    "suv": "suv.glb",
+    "pickup": "truck.glb",
+    "super": "race.glb",
+    "truck": "delivery.glb"
+  },
+  "props": {
+    "tree": "tree_default.glb",
+    "jtree": "tree_oak.glb",
+    "palm": "tree_palmTall.glb",
+    "pine": "tree_pineTallA.glb",
+    "rock": "rock_largeA.glb",
+    "cactus": "cactus_tall.glb"
+  }
+}
