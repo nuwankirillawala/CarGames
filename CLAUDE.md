@@ -20,7 +20,8 @@ app/src/main/assets/manifest.webmanifest, icon-*.png, apple-touch-icon.png   hom
 app/src/main/assets/mp.js           online multiplayer for racer.html + cockpit.html (host/join with a 4-letter code)
 app/src/main/assets/peerjs.min.js   PeerJS 1.5.5 (WebRTC), bundled so the app needs no CDN
 app/src/main/assets/GLTFLoader.js   three.js r128 GLTFLoader, for the optional models in models/
-app/src/main/assets/models/        optional CC0 .glb models + models.json manifest + README.txt (download list)
+app/src/main/assets/models/        CC0 Kenney .glb models + models.json manifest + README.txt. Car/Nature kit files at the top level;
+                                    racing/ holiday/ pirate/ factory/ forest/ people/ each hold one kit (each kit has its own Textures/colormap.png, so keep them apart)
 app/src/main/assets/fonts/         Russo One + Rubik woff2 (SIL OFL), used by cockpit.html
 ```
 
@@ -54,7 +55,9 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 
 ## Cockpit Racer (cockpit.html): where things are
 
-- `TRACKS`: 10 tracks: France, Amazon, USA, India, China, Sri Lanka, Colombo 7, Space City, Cyberpunk, Ice Mountains. Per-track flags: `night`, `space`, `cyber`, `snow`, `ice` (low grip), `lowg` (low gravity jumps), `eiffel`, `over:[{style}]` (overpass), `tunnel:{len,style}`, `canyon` (high bridge).
+- `TRACKS`: 14 tracks: France, Amazon, USA, India, China, Sri Lanka, Colombo 7, Space City, Cyberpunk, Ice Mountains, Grand Prix (long formula circuit; `f1AI`: rivals drive F1 cars when the player does), Christmas, Pirate Cove, Factory City. Append new tracks at the end: best times and multiplayer use the index, and Globe Racer only has the first 7. Per-track flags: `night`, `space`, `cyber`, `snow`, `ice` (low grip), `lowg` (low gravity jumps), `eiffel`, `over:[{style}]` (overpass), `tunnel:{len,style}`, `canyon` (high bridge).
+- Track scenery options: `props` (random, `[kind,count,rMin,rMax]`), `side` (rows facing the road: `[kind,count,r,gap,from,to,faceDeg,side]`), `deco` (fixed `{k,x,y,r,rot}` set pieces, e.g. ships in the sea), `noFans` (no spectators at the start line). Appending to an existing track's `props` keeps the earlier props in place (same random sequence).
+- `SOLID`: which prop kinds the car hits (radius factor). Every new prop kind needs an entry or the car drives through it (this was the bug on the last 3 maps in Dec 2026). `GEN`: stand-in shapes for model-only kinds; the model is scaled to the stand-in's height.
 - `scenery(D,T,seed)`: generates props, crossings, signs, the parking lot, and the structures (`feat.struct`, `feat.zones`, `feat.cD` canyon depth).
 - `BODY`, `PROF`, `GEO`: vehicle stats, engine-sound profiles and box-car geometry. Vehicles: sports, sedan, suv, pickup, tuk, moto, bug, super, f1, truck.
 - `V3`: three.js car builder plus the 3D car view on the pause and win screens. Custom builders: `buildMoto` and `buildSpecial` (bug, super, f1, truck).
@@ -70,10 +73,12 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 - Rollback point before the upgrade: branch `backup/before-graphics-upgrade`.
 - `QS` presets: `pr` pixel-ratio cap, `bloom`, `aniso`, `fx` particle scale, `sh` shadow map size (0 = off), `scast` scenery casts shadows, `std` PBR materials on scenery. Low = no shadows/bloom, unlit ground, no clouds.
 - `GMODE` = player's choice (auto/low/medium/high, localStorage `cockpit-gfx`); `GQ` = level in use. Auto: `detectGQ()` from GPU string, deviceMemory, cores; W3.render steps the level down after ~5 s under 40 fps at minimum resolution and remembers it in `cockpit-gfx-auto`.
-- `MODELS` (before W3): loads models/models.json and the .glb files listed there. Cars are turned to face +x (from wheel node names, or `forward` in the manifest), scaled to BODY length, sat on y=0, and the most-used body colour is repainted per rival. Props are baked to 1 unit tall and instanced; `CAP()` in propsTo captures the primitive shapes a prop would have made, keeps its height, and places the model instead. Only rivals and scenery use models; the player's car views (garage/pause/win) keep the code-built car because they show stripes, numbers and damage.
+- `MODELS` (before W3): loads models/models.json and the .glb files listed there. Cars are turned to face +x (from wheel node names, or `forward` in the manifest), scaled to BODY length, sat on y=0, and the most-used body colour is repainted per rival. Props are baked to 1 unit tall and instanced; `CAP()` in propsTo captures the primitive shapes a prop would have made, keeps its height, and places the model instead. Rivals, scenery and the player's car views use models.
 - Lighting: daytime ground/roads are MeshLambert (colour `GN` normalises hemi+sun to the old unlit brightness) and receive shadows; the shadow box (840 units) follows the player, `shadowMap.autoUpdate=false` with one update per frame (Medium: every other frame) so the mirror render doesn't redraw shadows.
 - Effects (visual only): `W3.crash()` sparks/leaves/smoke from `crashFx` and car bumps, `hitFlash()` red edge flash, rival exhaust puffs, night head/tail light sprites (`carGlow`).
-- Debug: `GAME.gfx` ("auto/medium"), `GAME.MODELS.status`.
+- People: `models.json` `people` lists Blocky Characters; pedestrians at crossings are animated clones (idle, sprint when fleeing) in `W3` (`pedM`), and `fan1..4` are static spectators.
+- Player car: garage, pause and win screens show `MODELS.car(car)` in `V3` (`pick()`), painted in the player's colour; bodies without a model (tuk, moto, bug) keep the code-built car. Model parts are shared, so `V3.dispose` skips nodes marked `userData.mdl`.
+- Debug: `GAME.gfx`, `GAME.SC` ("auto/medium"), `GAME.MODELS.status`.
 
 ## Testing
 

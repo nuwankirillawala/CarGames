@@ -1,7 +1,9 @@
 OPTIONAL 3D MODELS FOR COCKPIT RACER
 ====================================
 
-INSTALLED (Dec 2026): the 12 Kenney models below and models/Textures/colormap.png are in this folder.
+INSTALLED (Dec 2026): Kenney Car Kit and Nature Kit models (top level, models/Textures/colormap.png), plus subfolders
+racing/ (Racing Kit), holiday/ (Holiday Kit), pirate/ (Pirate Kit), factory/ (Factory Kit), forest/ (Mini Forest) and people/ (Blocky Characters),
+each with its own Textures folder and LICENSE.txt. models.json maps game kinds to files.
 Licences: LICENSE-kenney-car-kit.txt, LICENSE-kenney-nature-kit.txt (CC0).
 
 The game also runs without anything in this folder: it then draws its built-in shapes.
