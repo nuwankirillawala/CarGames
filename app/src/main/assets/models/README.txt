@@ -1,7 +1,10 @@
 OPTIONAL 3D MODELS FOR COCKPIT RACER
 ====================================
 
-The game runs without anything in this folder: it then draws its built-in shapes.
+INSTALLED (Dec 2026): the 12 Kenney models below and models/Textures/colormap.png are in this folder.
+Licences: LICENSE-kenney-car-kit.txt, LICENSE-kenney-nature-kit.txt (CC0).
+
+The game also runs without anything in this folder: it then draws its built-in shapes.
 Put free CC0 (public domain) GLB models here and they replace the rival cars and the trees/rocks.
 
 1. Car Kit by Kenney (CC0):  https://kenney.nl/assets/car-kit

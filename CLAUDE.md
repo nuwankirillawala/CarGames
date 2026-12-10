@@ -44,6 +44,8 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 
 - Globe Racer and Cockpit Racer players can race each other, on Android (file://) and the web version alike. Up to 4 players, 3 laps, no AI.
 - Connection: PeerJS over WebRTC. The free public PeerJS server (0.peerjs.com) only introduces the phones; race data goes phone to phone. Peer ids are `cargames-race-<CODE>` for hosts.
+- ICE servers: Google STUN plus PeerJS's free TURN relays (eu-0/us-0.turn.peerjs.com, user peerjs/peerjsp). Keep the TURN entry: without it phones on mobile data or different networks can't connect (this was the "Could not connect" bug in Dec 2026).
+- Once players are linked, losing the PeerJS server (app switched, network blip) is not fatal: errors in `SIGNAL_ERR` only trigger `peer.reconnect()`. Lobby drop timeout is 60 s (`LOBBY_DROP_MS`), in-race 15 s; coming back to the page (`visibilitychange`) resets everyone's timers. Join gives up after 25 s (`JOIN_MS`) and says whether the server, the code or the phone-to-phone link failed.
 - Star network: clients send their car state to the host about 15 times a second; the host relays everyone's state to everyone. Protocol messages: `hi`, `p` (2 s ping with name/cfg/status), `lobby`, `go`, `s`, `no`, `bye`. Bump `PROTO` in mp.js when it changes.
 - The racers' code lives inside a `{ }` block, so its variables are not global. Each racer ends its block with `window.GAME = {...}` (getters/setters for me, ais, T, state, time, car, LAPS, plus TRACKS, BODY, at, placeAI, start, show, toast, openMenu). mp.js only talks to the game through GAME.
 - Hooks in each racer: `update()` calls `MP.drive(ai,dt)` for cars with `ai.net` instead of the AI driver; the AI-vs-AI push loop skips net cars; `load()` ends with `MP.loaded()` (puts players on the grid); `show()` starts with `MP.hide()`; `openMenu()` starts with `if(MP.menu())return` (goes to the lobby during a session); `finish()` does not save best places in multiplayer.
@@ -81,7 +83,7 @@ To drive the game from a test, expose internals by appending a hook after the la
 
 ## Ideas not done yet
 
-- Multiplayer: name tags over cars, a results table for everyone, a TURN server for networks where direct connections fail.
+- Multiplayer: name tags over cars, a results table for everyone, an own TURN server (the PeerJS free relay has no uptime guarantee).
 
 - Real-time shadows; night races with headlights; rain.
 - New tracks, vehicles and structures in the top-down Globe Racer (they exist only in Cockpit Racer).

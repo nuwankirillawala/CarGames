@@ -5,7 +5,7 @@
 // Other players' cars go into the game's `ais` list in place of the AI rivals, marked with `net`.
 (function () {
   'use strict';
-  const MAXP = 4, SEND_MS = 66, PING_MS = 2000, DROP_MS = 15000, PROTO = 1;
+  const MAXP = 4, SEND_MS = 66, PING_MS = 2000, DROP_MS = 15000, LOBBY_DROP_MS = 60000, JOIN_MS = 25000, PROTO = 1;
   const PREFIX = 'cargames-race-';
   const SLOTS = [[40, 26], [40, -26], [110, 26], [110, -26]];   // grid: [track distance, lateral offset]
   const GAME = /cockpit/.test(location.pathname) ? 'Cockpit Racer' : 'Globe Racer';
@@ -40,7 +40,12 @@
   const myStatus = () => MP.racing ? (G.state === 'done' ? 'finished' : 'racing') : 'in lobby';
   const displayName = () => name || 'Player';
   const peerOpts = () => {
-    const o = { debug: 0, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] } };
+    // STUN finds a direct route; the TURN relays (PeerJS's free ones) carry the race when phones can't
+    // reach each other directly (mobile data, different Wi-Fi networks, carrier NAT).
+    const o = { debug: 0, config: { iceServers: [
+      { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+      { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }
+    ], sdpSemantics: 'unified-plan' } };
     try { const s = JSON.parse(read('cargames-mpserver') || 'null'); if (s) Object.assign(o, s); } catch (e) {}
     return o;
   };
@@ -72,15 +77,25 @@
       pingT = now;
       if (MP.role === 'host') {
         const me0 = players[0]; if (me0) { me0.st = myStatus(); me0.cfg = myCfg(); me0.name = displayName(); }
-        for (const p of players.slice(1)) if (now - p.seen > DROP_MS) { const c = conns.get(p.id); if (c) c.close(); dropPlayer(p.id); }
+        for (const p of players.slice(1)) if (now - p.seen > dropMs()) { const c = conns.get(p.id); if (c) c.close(); dropPlayer(p.id); }
         toAll(lobbyMsg()); if (view === 'host') render();
       } else {
         send(hostConn, { t: 'p', name: displayName(), cfg: myCfg(), st: myStatus() });
-        if (hostConn && now - connT > DROP_MS) { fail('Lost the connection to the host.'); }
+        if (hostConn && view !== 'connecting' && now - connT > dropMs()) { fail('Lost the connection to the host.'); }
       }
     }
   }
   setInterval(tick, 33);
+  const SIGNAL_ERR = new Set(['network', 'socket-error', 'socket-closed', 'server-error', 'disconnected']);
+  const dropMs = () => MP.racing ? DROP_MS : LOBBY_DROP_MS;   // the lobby waits longer: the host may be away sharing the code
+  // Phones freeze a page in the background (sharing the code in a chat app, a locked screen).
+  // Coming back, give everyone a fresh grace period instead of dropping them all at once.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !MP.role) return;
+    const now = performance.now(); connT = now; pingT = 0;
+    for (const p of players) p.seen = now;
+    if (peer && peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch (e) {} }
+  });
 
   // ---------- network: receiving ----------
   function onStates(p) {
@@ -128,6 +143,9 @@
     });
     peer.on('error', e => {
       if (e.type === 'unavailable-id') { host(); return; }      // code already taken: pick another
+      // Once the race is open, losing the PeerJS server only stops new joins: players already in stay
+      // connected phone to phone. Reconnect quietly instead of closing the race.
+      if (view !== 'connecting' && SIGNAL_ERR.has(e.type)) { setTimeout(() => { if (peer && peer.disconnected && !peer.destroyed) try { peer.reconnect(); } catch (x) {} }, 2000); return; }
       if (view === 'connecting' || view === 'host') fail(netErr(e));
     });
     peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });   // keep the code reachable
@@ -172,7 +190,14 @@
     leave(true); MP.role = 'client'; code = c; view = 'connecting'; msg = 'Joining race ' + c + '…'; render();
     myId = PREFIX + 'p-' + rnd(10, 'abcdefghijklmnopqrstuvwxyz0123456789');
     peer = new Peer(myId, peerOpts());
-    const giveUp = setTimeout(() => { if (view === 'connecting') fail('Couldn’t reach race ' + c + '. Check the code and that the host is still in the lobby.'); }, 15000);
+    const giveUp = setTimeout(() => {
+      if (view !== 'connecting') return;
+      const pc = hostConn && hostConn.peerConnection, ice = pc ? pc.iceConnectionState : '';
+      if (!peer || !peer.open) fail('Couldn’t reach the multiplayer service. Check your internet connection and try again.');
+      else if (ice === 'checking' || ice === 'failed' || ice === 'disconnected')
+        fail('Found race ' + c + ', but the two phones couldn’t link up. Try again, or put both phones on the same Wi-Fi.');
+      else fail('Couldn’t reach race ' + c + '. Check the code, and ask the host to keep the game open on the lobby screen.');
+    }, JOIN_MS);
     peer.on('open', () => {
       hostConn = peer.connect(PREFIX + c, { reliable: true, serialization: 'json' });
       hostConn.on('open', () => {
@@ -183,7 +208,10 @@
       hostConn.on('close', () => { if (MP.role === 'client') fail('The host ended the race session.'); });
       hostConn.on('error', () => { if (MP.role === 'client') fail('Lost the connection to the host.'); });
     });
-    peer.on('error', e => { clearTimeout(giveUp); if (MP.role === 'client') fail(e.type === 'peer-unavailable' ? 'No race found with code ' + c + '.' : netErr(e)); });
+    setTimeout(() => { if (view === 'connecting' && MP.role === 'client') { msg = 'Still joining race ' + c + '… this can take up to 20 seconds on mobile data.'; render(); } }, 7000);
+    peer.on('error', e => {
+      if (view !== 'connecting' && SIGNAL_ERR.has(e.type)) return;   // already linked to the host: the server isn't needed any more
+      clearTimeout(giveUp); if (MP.role === 'client') fail(e.type === 'peer-unavailable' ? 'No race found with code ' + c + '. Check the code, and ask the host to keep the game open on the lobby screen.' : netErr(e)); });
   }
   function clientData(m) {
     if (!m || typeof m !== 'object') return;
