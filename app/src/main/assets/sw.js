@@ -2,7 +2,7 @@
 // The deploy workflow replaces __BUILD__ with the commit id so each deploy gets a fresh cache.
 const CACHE = 'cargames-__BUILD__';
 const FILES = ['./', 'index.html', 'parkit.html', 'obstacle.html', 'racer.html', 'cockpit.html',
-  'three.min.js', 'pwa.js', 'peerjs.min.js', 'mp.js', 'GLTFLoader.js', 'models/models.json',
+  'three.min.js', 'pwa.js', 'players.js', 'peerjs.min.js', 'mp.js', 'GLTFLoader.js', 'models/models.json',
   'fonts/russo-one-latin-400-normal.woff2', 'fonts/rubik-latin-400-normal.woff2', 'fonts/rubik-latin-600-normal.woff2', 'fonts/rubik-latin-700-normal.woff2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
