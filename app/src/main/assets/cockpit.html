@@ -3,8 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Car Games"><meta name="theme-color" content="#0e1116"><script src="pwa.js"></script><script src="peerjs.min.js"></script><script src="mp.js"></script>
 <title>Globe Racer: Cockpit</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
+<style>/* fonts bundled in fonts/ (SIL OFL) so the game looks the same offline and in the APK */
+@font-face{font-family:"Russo One";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/russo-one-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Rubik";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/rubik-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Rubik";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/rubik-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Rubik";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-700-normal.woff2) format("woff2")}</style>
 <style>
 /* VOICE: arcade world tour, bright and fast
    IDEA: a toy road-trip race filmed from a chase drone that turns with your car
@@ -141,6 +144,15 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #ctl.arw{align-items:flex-end;padding-bottom:16px}
 @media(max-width:370px){.arb{width:80px;height:80px}#dirS{width:104px;height:100px}}
 @media(prefers-reduced-motion:reduce){#dirKnob{transition:none}}
+
+/* motion and polish for menus (turned off with reduced motion) */
+@keyframes ovIn{from{opacity:0}to{opacity:1}}@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}@keyframes itemIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.ov.show{animation:ovIn .22s ease-out}.ov.show>.card{animation:cardIn .34s cubic-bezier(.2,.9,.3,1.12)}
+.ov.show #grid .tk{animation:itemIn .36s ease-out backwards}.ov.show #grid .tk:nth-child(1){animation-delay:0.08s}.ov.show #grid .tk:nth-child(2){animation-delay:0.11s}.ov.show #grid .tk:nth-child(3){animation-delay:0.14s}.ov.show #grid .tk:nth-child(4){animation-delay:0.17s}.ov.show #grid .tk:nth-child(5){animation-delay:0.20s}.ov.show #grid .tk:nth-child(6){animation-delay:0.23s}.ov.show #grid .tk:nth-child(7){animation-delay:0.26s}.ov.show #grid .tk:nth-child(8){animation-delay:0.29s}.ov.show #grid .tk:nth-child(9){animation-delay:0.32s}.ov.show #grid .tk:nth-child(10){animation-delay:0.35s}.ov.show #grid .tk:nth-child(11){animation-delay:0.38s}.ov.show #grid .tk:nth-child(12){animation-delay:0.41s}.ov.show #grid .tk:nth-child(13){animation-delay:0.44s}.ov.show #grid .tk:nth-child(14){animation-delay:0.47s}
+.card{box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07)}.card h1{text-shadow:0 0 26px rgba(255,204,0,.28)}
+.card button,.card .tk{transition:transform .14s ease,background-color .2s,border-color .2s,box-shadow .2s}.card button:active{transform:scale(.97)}
+.card .primary{box-shadow:0 8px 22px rgba(255,204,0,.22)}.card .tk:hover{border-color:#5a5e66}.seg button.sel{box-shadow:0 4px 14px rgba(255,204,0,.22)}
+@media (prefers-reduced-motion:reduce){.ov.show,.ov.show>.card,.ov.show #grid .tk{animation:none}.card button,.card .tk{transition:none}}
 </style>
 <script src="three.min.js"></script>
 <script src="GLTFLoader.js"></script>
@@ -2569,14 +2581,18 @@ function cockpit(W,H){const key=[cw,ch,car.paint,car.stripe,car.sc,car.body,CTRL
  /* rear-view mirror frame */
  const mr=mirrorRect(W,H);c.fillStyle='#16171a';c.fillRect(W/2-4,0,8,mr.y+4);c.lineWidth=5;c.strokeStyle='#141518';rr(c,mr.x+1.5,mr.y+1.5,mr.w-3,mr.h-3,10);c.stroke();
  c.lineWidth=1.5;c.strokeStyle='rgba(255,255,255,.18)';rr(c,mr.x+4,mr.y+4,mr.w-8,mr.h-8,8);c.stroke()}
+/* HUD panels: dark glass with a hairline edge */
+function glass(x,y,w,h,r){const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(32,34,42,.8)');g.addColorStop(1,'rgba(9,10,13,.66)');c.fillStyle=g;rr(c,x,y,w,h,r);c.fill();c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=1;c.stroke()}
 function hud(W,H){c.setTransform(dpr,0,0,dpr,0,0);const pl=place();
- c.fillStyle='rgba(0,0,0,.55)';rr(c,8,12,96,56,14);c.fill();
+ glass(8,12,96,62,14);
  c.fillStyle='#fff';c.font='26px "Russo One",sans-serif';c.textAlign='left';c.textBaseline='alphabetic';c.fillText(ord(pl),17,42);
  c.font='600 12px Rubik,sans-serif';c.fillStyle='#cfd1d6';c.fillText('of '+(ais.length+1)+' · Lap '+Math.min(LAPS,Math.max(1,me.laps+1))+'/'+LAPS,17,60);
+ {const f=Math.max(0,Math.min(1,(me.sd||0)/T.L));c.fillStyle='rgba(255,255,255,.14)';rr(c,17,65,78,3,1.5);c.fill();if(f*78>3){c.fillStyle='#ffcc00';rr(c,17,65,78*f,3,1.5);c.fill()}}
  const mm=88,mx=W-mm-8,my=12,[x0,y0,x1,y1]=T.box,ms=(mm-14)/Math.max(x1-x0,y1-y0),ox=mx+7+((mm-14)-(x1-x0)*ms)/2,oy=my+7+((mm-14)-(y1-y0)*ms)/2;
- c.fillStyle='rgba(0,0,0,.55)';rr(c,mx,my,mm,mm,14);c.fill();
+ glass(mx,my,mm,mm,14);
  c.beginPath();for(let k=0;k<T.n;k+=3){const px=ox+(T.px[k]-x0)*ms,py=oy+(T.py[k]-y0)*ms;k?c.lineTo(px,py):c.moveTo(px,py)}c.closePath();c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2.5;c.lineJoin='round';c.stroke();
  for(const ai of ais){c.fillStyle=ai.cfg.paint;c.beginPath();c.arc(ox+(ai.x-x0)*ms,oy+(ai.y-y0)*ms,3,0,2*P);c.fill()}
+ {const ph=(T0*1.4)%1;c.strokeStyle=`rgba(255,255,255,${(.55*(1-ph)).toFixed(3)})`;c.lineWidth=1.5;c.beginPath();c.arc(ox+(me.x-x0)*ms,oy+(me.y-y0)*ms,4.5+ph*8,0,2*P);c.stroke()}
  c.fillStyle=car.paint;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.arc(ox+(me.x-x0)*ms,oy+(me.y-y0)*ms,4.5,0,2*P);c.fill();c.stroke();
  /* head-up display on the windscreen: speed, gear, revs */
  {const cx=W*.47,by=car.body==='moto'?lay.wheel.y-96:(lay.hoodY||lay.dashY-Math.max(26,H*.05))-16,sp=Math.round(Math.abs(me.v)*.45),hc='rgba(150,255,190,.95)',gl='rgba(0,0,0,.55)';
@@ -2587,10 +2603,10 @@ function hud(W,H){c.setTransform(dpr,0,0,dpr,0,0);const pl=place();
   {const sv=me.st/SMAX,ty=by-50,tw=44;c.fillStyle='rgba(0,0,0,.45)';rr(c,cx-tw-4,ty-4,tw*2+8,8,4);c.fill();c.fillStyle='rgba(255,255,255,.45)';c.fillRect(cx-1,ty-4,2,8);c.fillStyle=Math.abs(sv)>.97?'#ffcc00':'rgba(150,255,190,.95)';c.beginPath();c.arc(cx+sv*tw,ty,4,0,2*P);c.fill()}
   const gr=Math.round(me.slope*100);if(Math.abs(gr)>=3&&!me.auto){c.textAlign='left';c.font='700 12px Rubik,sans-serif';const t=(gr>0?'↗ +':'↘ ')+gr+'%';c.strokeText(t,bx,by);c.fillStyle=me.off?'#ffd27a':hc;c.fillText(t,bx,by)}
   else if(me.off){c.textAlign='left';c.font='700 12px Rubik,sans-serif';c.strokeText('OFF ROAD',bx,by);c.fillStyle='#ffd27a';c.fillText('OFF ROAD',bx,by)}}
- if(state==='count'){const lit=Math.min(3,Math.max(0,Math.floor(3.6-cd)));const bx=W/2-75,by=H*.2;c.fillStyle='rgba(0,0,0,.7)';rr(c,bx,by,150,56,16);c.fill();
-  for(let i=0;i<3;i++){c.fillStyle=i<lit?'#ff3b3b':'#3a1414';c.beginPath();c.arc(bx+30+i*45,by+28,15,0,2*P);c.fill()}}
- if(state==='race'&&time<1){const by=H*.2;c.fillStyle='rgba(0,0,0,.7)';rr(c,W/2-75,by,150,56,16);c.fill();for(let i=0;i<3;i++){c.fillStyle='#38e070';c.beginPath();c.arc(W/2-45+i*45,by+28,15,0,2*P);c.fill()}}
- if(wrongT>1&&state==='race'){c.font='28px "Russo One",sans-serif';c.textAlign='center';c.fillStyle='#ff4d4d';c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=5;c.strokeText('WRONG WAY',W/2,H*.3);c.fillText('WRONG WAY',W/2,H*.3)}
+ if(state==='count'){const lit=Math.min(3,Math.max(0,Math.floor(3.6-cd)));const bx=W/2-75,by=H*.2;glass(bx,by,150,56,16);
+  for(let i=0;i<3;i++){c.shadowColor='#ff3b3b';c.shadowBlur=i<lit?18:0;c.fillStyle=i<lit?'#ff3b3b':'#3a1414';c.beginPath();c.arc(bx+30+i*45,by+28,15,0,2*P);c.fill()}c.shadowBlur=0}
+ if(state==='race'&&time<1){const by=H*.2;c.globalAlpha=Math.min(1,(1-time)*3);glass(W/2-75,by,150,56,16);c.shadowColor='#38e070';c.shadowBlur=18;for(let i=0;i<3;i++){c.fillStyle='#38e070';c.beginPath();c.arc(W/2-45+i*45,by+28,15,0,2*P);c.fill()}c.shadowBlur=0;c.globalAlpha=1}
+ if(wrongT>1&&state==='race'){c.globalAlpha=RM?1:.55+.45*Math.abs(Math.sin(T0*5));c.font='28px "Russo One",sans-serif';c.textAlign='center';c.fillStyle='#ff4d4d';c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=5;c.strokeText('WRONG WAY',W/2,H*.3);c.fillText('WRONG WAY',W/2,H*.3);c.globalAlpha=1}
  c.textAlign='left';c.textBaseline='alphabetic';
  $('clock').textContent=fmt(time)}
 let noGL=false;
