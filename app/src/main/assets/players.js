@@ -3,7 +3,7 @@
 // The record is always kept on this phone (Play history). If LOG_URL is set, each record is also
 // sent to a Google Sheet (see tools/player-log.gs for the 5-minute setup), so you can see everyone who played.
 (() => {
-  const LOG_URL = ''; // paste the Google Apps Script web app URL here (ends in /exec)
+  const LOG_URL = 'https://script.google.com/macros/s/AKfycbxRrWA_XF-EJjjpiN2xh5JqP9gyr7FxVPHnIuIs-K-QvwLxL7qYYt61bZvVUJ8TgXQ/exec'; // paste the Google Apps Script web app URL here (ends in /exec)
 
   const KEY_NAME = 'cargames-name', KEY_PLAYS = 'cargames-plays', KEY_PENDING = 'cargames-pending';
   const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
