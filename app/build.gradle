@@ -6,10 +6,27 @@ android {
         applicationId 'com.nuwan.cargames'
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        // CI passes the run number so every APK is a newer version than the last one.
+        versionCode((System.getenv('BUILD_NUMBER') ?: '1') as int)
+        versionName "1.${System.getenv('BUILD_NUMBER') ?: '0'}"
     }
-    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+    // One fixed signing key (from the repo secrets) so a new APK installs over the old one.
+    // Without it each CI runner makes its own debug key and Android refuses the update.
+    def ksFile = System.getenv('CG_KEYSTORE')
+    signingConfigs {
+        fixed {
+            if (ksFile) {
+                storeFile file(ksFile)
+                storePassword System.getenv('CG_KEY_PASS')
+                keyAlias 'cargames'
+                keyPassword System.getenv('CG_KEY_PASS')
+            }
+        }
+    }
+    buildTypes {
+        debug { if (ksFile) signingConfig signingConfigs.fixed }
+        release { minifyEnabled false; signingConfig ksFile ? signingConfigs.fixed : signingConfigs.debug }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     aaptOptions { noCompress 'html', 'js' }
 }

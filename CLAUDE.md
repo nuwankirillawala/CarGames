@@ -34,7 +34,8 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 
 - Needs JDK 17 and the Android SDK (compileSdk 34, minSdk 24, AGP 8.5.2, Gradle 8.7).
 - Build with the checked-in Gradle wrapper: `./gradlew assembleDebug`.
-- Output: `app/build/outputs/apk/debug/app-debug.apk`. The release build type is signed with the debug key for now.
+- Output: `app/build/outputs/apk/debug/app-debug.apk`.
+- Signing: CI decodes the `CG_KEYSTORE_B64` secret (alias `cargames`, password secret `CG_KEY_PASS`) and passes it as `CG_KEYSTORE`, so every APK has the same key and installs over the last one. Without the secret each runner makes its own debug key and phones refuse the update ("App not installed"), leaving the old version running. `versionCode` is the CI run number (`BUILD_NUMBER`).
 - Package id: `com.nuwan.cargames`, app name "Car Games".
 
 ## Web / iPhone version
@@ -108,4 +109,4 @@ To drive the game from a test, expose internals by appending a hook after the la
 
 - Real-time shadows; night races with headlights; rain.
 - New tracks, vehicles and structures in the top-down Globe Racer (they exist only in Phantom).
-- Proper release signing (own keystore) and a Play Store build (AAB).
+- A Play Store build (AAB).

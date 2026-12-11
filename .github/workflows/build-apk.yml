@@ -15,7 +15,17 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          CG_KEYSTORE_B64: ${{ secrets.CG_KEYSTORE_B64 }}
+          CG_KEY_PASS: ${{ secrets.CG_KEY_PASS }}
         run: |
+          if [ -n "$CG_KEYSTORE_B64" ]; then
+            echo "$CG_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/cargames.jks"
+            export CG_KEYSTORE="$RUNNER_TEMP/cargames.jks"
+          else
+            echo "::warning::No CG_KEYSTORE_B64 secret: APK signed with a throwaway key, it will not install over an older build"
+          fi
           chmod +x gradlew
           ./gradlew assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk CarGames.apk
