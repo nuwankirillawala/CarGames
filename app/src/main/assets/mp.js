@@ -44,6 +44,10 @@
     // reach each other directly (mobile data, different Wi-Fi networks, carrier NAT).
     const o = { debug: 0, config: { iceServers: [
       { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+      // Own relay: Metered free plan (20 GB a month, account "titan-phantom"). Ports 80/443 and TCP/TLS get through strict networks.
+      { urls: ['turn:standard.relay.metered.ca:80', 'turn:standard.relay.metered.ca:80?transport=tcp', 'turn:standard.relay.metered.ca:443', 'turns:standard.relay.metered.ca:443?transport=tcp'],
+        username: 'ced052d8a668b2635af3ea79', credential: 'bv1Y10LvJxGUajOb' },
+      // Backup: PeerJS's free relays (no uptime guarantee)
       { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }
     ], sdpSemantics: 'unified-plan' } };
     try { const s = JSON.parse(read('cargames-mpserver') || 'null'); if (s) Object.assign(o, s); } catch (e) {}
