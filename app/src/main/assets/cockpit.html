@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><script>(function(){var A=window.AudioContext||window.webkitAudioContext;if(!A)return;var L=[],S=[];function W(o){var c=o?new A(o):new A();L.push(c);return c}W.prototype=A.prototype;window.AudioContext=W;window.webkitAudioContext=W;document.addEventListener("visibilitychange",function(){if(document.hidden){S=[];L.forEach(function(c){if(c.state==="running"){S.push(c);try{c.suspend()}catch(e){}}})}else{S.forEach(function(c){try{c.resume()}catch(e){}});S=[]}})})();</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Car Games"><meta name="theme-color" content="#0e1116"><script src="pwa.js"></script><script src="peerjs.min.js"></script><script src="mp.js"></script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Car Games"><meta name="theme-color" content="#0e1116"><script src="pwa.js"></script><script src="peerjs.min.js"></script><script src="sheet.js"></script><script src="mp.js"></script>
 <title>Phantom</title>
 <style>/* fonts bundled in fonts/ (SIL OFL) so the game looks the same offline and in the APK */
 @font-face{font-family:"Russo One";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/russo-one-latin-400-normal.woff2) format("woff2")}
@@ -1586,6 +1586,8 @@ const aiProg=ai=>ai.lap*T.L+ai.s;
 function place(){let p=1;const mp=prog();for(const ai of ais)if(ai.done||aiProg(ai)>mp)p++;return p}
 function finish(){state='done';const p=place(),n=Math.max(0,4-p);me.place=p;SND.play(p===1?'win':'check');
  if(!(window.MP&&MP.racing)){const bk=bestKey(ti);if(!best[bk]||p<best[bk]){best[bk]=p;saveBest()}}
+ /* solo race time for the online Fastest board (no points: those come from online races only) */
+ if(!(window.MP&&MP.racing)&&window.SHEET&&time>0)SHEET.race({game:'Phantom',track:TRACKS[ti].n,car:car.body,place:p,players:ais.length+1,laps:LAPS,time:Math.round(time*100)/100,online:0});
  const showWin=()=>{if(state!=='done'||me.shownWin)return;me.shownWin=1;$('wTitle').textContent=ord(p)+' place'+(p===1?'!':'');$('bigst').innerHTML=starRow(n,44);
   fillStats('wStats',true);$('nextB').textContent=ti<TRACKS.length-1?'Next country':'All countries';show('win');V3.show($('v3w'),car,{marks:me.dmg,broken:me.broken})};
  if(SC.feat.lot&&me.sinkT===0){toast('Finished '+ord(p)+'! Driving to the car park');me.auto=1;me.bay=lotNext++;me.wps=parkPath(me.sd,me.bay);me.pt=0;me.air=0;

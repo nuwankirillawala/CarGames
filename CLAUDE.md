@@ -17,7 +17,8 @@ app/src/main/assets/three.min.js    three.js r128, loaded locally so the app wor
 app/src/main/assets/pwa.js          web-only extras (skipped on file://): registers sw.js, adds an "All games" button to each game's #menu card
 app/src/main/assets/sw.js           service worker for offline play; __BUILD__ is replaced with the commit id at deploy
 app/src/main/assets/manifest.webmanifest, icon-*.png, apple-touch-icon.png   home-screen app metadata and icons
-app/src/main/assets/players.js      player log on the menu: asks the player's name once, records each game started (name, game, time, device) in localStorage `cargames-plays`, and posts it to LOG_URL (a Google Apps Script web app, see tools/player-log.gs) when set; unsent rows wait in `cargames-pending`. Name key `cargames-name` is shared with mp.js
+app/src/main/assets/sheet.js        `window.SHEET`: talks to the online Google Sheet (Apps Script web app, tools/player-log.gs; URL in sheet.js, tests override it with localStorage `cargames-sheet`). `call(op)` POSTs JSON as text/plain and reads the JSON answer, `race(row)` queues a finished race in `cargames-races` until the sheet confirms it, `board()` reads the leaderboards (cached in `cargames-board`). Loaded by index.html, racer.html, cockpit.html
+app/src/main/assets/players.js      menu (index.html): asks the name and a secret player code (`cargames-name`, `cargames-code`; 4-12 letters/numbers, 4 random digits suggested; the sheet refuses taken codes; "I already have a code" restores name and points on another phone), records each game started (`cargames-plays`, unsent in `cargames-pending`), Leaderboard screen (Points / Sessions / Fastest) and Player screen (name, show code, switch player, play history)
 app/src/main/assets/mp.js           online multiplayer for racer.html + cockpit.html (host/join with a 4-letter code)
 app/src/main/assets/peerjs.min.js   PeerJS 1.5.5 (WebRTC), bundled so the app needs no CDN
 app/src/main/assets/GLTFLoader.js   three.js r128 GLTFLoader, for the optional models in models/
@@ -53,6 +54,14 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 - Hooks in each racer: `update()` calls `MP.drive(ai,dt)` for cars with `ai.net` instead of the AI driver; the AI-vs-AI push loop skips net cars; `load()` ends with `MP.loaded()` (puts players on the grid); `show()` starts with `MP.hide()`; `openMenu()` starts with `if(MP.menu())return` (goes to the lobby during a session); `finish()` does not save best places in multiplayer.
 - Only tracks both games have (the first 7) can be picked when a Globe Racer player is in the lobby. Vehicles one game lacks show as `sports` in the other.
 - Testing without the public server: run a local PeerJS server (npm `peer`, ExpressPeerServer on 127.0.0.1:9000, path `/`) and set `localStorage['cargames-mpserver']='{"host":"127.0.0.1","port":9000,"path":"/","secure":false}'` in each test page.
+
+## Online sheet and leaderboards (tools/player-log.gs)
+
+- One Apps Script web app on the user's Google Sheet. Tabs: Plays, Players (Code, Name, Joined, Last seen, Points, Online races, Wins, Best place), Races (one row per finished race, with the points split). Codes are kept as plain text so leading zeros stay.
+- POST ops: `plays`, `reg` (new code, `taken` if used), `restore`, `rename`, `race` (rows deduped by `id`); GET `?op=board` returns top players, best times per game+track+laps (top 5 per player), and the last 8 online sessions with their tables.
+- Points only for online races (multiplayer, no AI): place 10/6/4/2, +1 per lap, +5 beating your own best time, +10 new track record (same game, track and lap count; solo times count for the Fastest board and for records).
+- Multiplayer session table (mp.js): the host keeps `sess` (one per hosted lobby) and `fin` (finishing times of the current race, from each player's own race clock: host `myDone`, clients' state field 7). The race closes when every player still in the lobby has finished, or 60 s after the first finisher (`FIN_WAIT_MS`); the host sends `res` (places, times, session points = place + 3 laps) and the table, also inside `lobby`. Every phone then sends its own row to the sheet with its code (`SHEET.race`); the sheet adds the PB and record bonuses (toast when they come back).
+- Updating the script: paste the new file, then Deploy > Manage deployments > Edit > New version (keeps the /exec URL). Local test: run the .gs under node with a fake SpreadsheetApp (see the session's gasmock.js approach) and point `cargames-sheet` at it.
 
 ## Phantom (cockpit.html): where things are
 
@@ -95,7 +104,7 @@ To drive the game from a test, expose internals by appending a hook after the la
 
 ## Ideas not done yet
 
-- Multiplayer: name tags over cars, a results table for everyone, an own TURN server (the PeerJS free relay has no uptime guarantee).
+- Multiplayer: name tags over cars; an own PeerJS signalling server (the free 0.peerjs.com has no uptime guarantee).
 
 - Real-time shadows; night races with headlights; rain.
 - New tracks, vehicles and structures in the top-down Globe Racer (they exist only in Phantom).

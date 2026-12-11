@@ -30,6 +30,9 @@
   let peer = null, hostConn = null, conns = new Map(), myId = null, code = '', view = 'home', msg = '';
   let players = [];     // [{id,name,game,nt,cfg,st,seen,host}]
   let race = null;      // {track, players:[{id,name,cfg}], slots:{id:slot}}
+  // session leaderboard: the host keeps it (sess) and shares the table; fin collects finishing times of the current race
+  const PLACE_PTS = [10, 6, 4, 2], FIN_WAIT_MS = 60000;
+  let sess = null, fin = null, sessTable = [], lastRes = null;
   let pickTrack = 0, myDone = 0, doneSeen = {}, savedLaps = null, sendT = 0, pingT = 0, connT = 0;
   let name = (read('cargames-name') || '').slice(0, 14);
   let ov = null, G = null;   // G = window.GAME, the bridge each racer exposes
@@ -58,17 +61,18 @@
   function send(c, m) { try { if (c && c.open) c.send(m); } catch (e) {} }
   function toAll(m) { for (const c of conns.values()) send(c, m); }
   function lobbyMsg() {
-    return { t: 'lobby', code, track: pickTrack, racing: !!race,
+    return { t: 'lobby', code, track: pickTrack, racing: !!race, table: sessTable, res: lastRes,
       players: players.map(p => ({ id: p.id, name: p.name, game: p.game, nt: p.nt, st: p.st, host: !!p.host })) };
   }
   function myState() {
-    if (MP.racing && G.state === 'done' && !myDone) myDone = Math.max(0.001, G.time);
+    if (MP.racing && G.state === 'done' && !myDone) { myDone = Math.max(0.001, G.time); if (fin && MP.role === 'host' && !fin.done) fin.times[myId] = myDone; }
     const r = v => Math.round(v * 10) / 10, me = G.me;
     return [r(me.x), r(me.y), Math.round(me.a * 1000) / 1000, r(me.v), r(me.sd), r(me.lat), me.laps, myDone];
   }
 
   function tick() {
     const now = performance.now();
+    if (MP.role === 'host' && fin && !fin.done) checkFinish(now);
     if (MP.racing && G.T && G.me && now - sendT >= SEND_MS) {
       sendT = now;
       if (MP.role === 'host') {
@@ -134,6 +138,7 @@
   function host() {
     leave(true); MP.role = 'host'; view = 'connecting'; msg = 'Starting a race…'; render();
     code = rnd(4, CODE_ABC); myId = PREFIX + code;
+    sess = { id: code + '-' + Date.now().toString(36), n: 0, tbl: {} }; sessTable = []; lastRes = null; fin = null;
     peer = new Peer(myId, peerOpts());
     peer.on('open', () => {
       players = [{ id: myId, name: displayName(), game: GAME, nt: nTracks(), cfg: myCfg(), st: 'in lobby', seen: performance.now(), host: true }];
@@ -167,7 +172,7 @@
     if (!p) return;
     p.seen = performance.now();
     if (m.t === 'p') { p.name = String(m.name || 'Player').slice(0, 14); if (m.cfg) p.cfg = m.cfg; p.st = String(m.st || ''); }
-    else if (m.t === 's') applyState(c.peer, m.v);
+    else if (m.t === 's') { if (fin && !fin.done && Array.isArray(m.v) && m.v[7] > 0 && fin.ids.includes(c.peer)) fin.times[c.peer] = +m.v[7]; applyState(c.peer, m.v); }
     else if (m.t === 'bye') { c.close(); dropPlayer(c.peer); }
   }
   function dropPlayer(id) {
@@ -183,9 +188,56 @@
     const track = Math.min(pickTrack, nt - 1), slots = {};
     players.forEach((p, i) => { slots[p.id] = i; });
     players[0].cfg = myCfg(); players[0].name = displayName();
-    const r = { t: 'go', track, slots, players: players.map(p => ({ id: p.id, name: p.name, cfg: p.cfg })) };
+    if (fin && !fin.done) finalize();      // the last race still had someone driving: close it first
+    sess.n++;
+    const r = { t: 'go', track, slots, sess: sess.id, n: sess.n, players: players.map(p => ({ id: p.id, name: p.name, cfg: p.cfg })) };
+    fin = { n: sess.n, track, ids: r.players.map(p => p.id), names: Object.fromEntries(r.players.map(p => [p.id, p.name])), times: {}, first: 0, done: false };
     toAll(r); beginRace(r);
   }
+
+  // ---------- race results and the session leaderboard (host) ----------
+  function checkFinish(now) {
+    const ids = fin.ids.filter(id => id === myId || players.some(p => p.id === id));   // players who left don't hold the race up
+    const got = ids.filter(id => fin.times[id] > 0);
+    if (got.length && !fin.first) fin.first = now;
+    if (got.length && (got.length === ids.length || now - fin.first > FIN_WAIT_MS)) finalize();
+  }
+  function finalize() {
+    fin.done = true;
+    const order = fin.ids.filter(id => fin.times[id] > 0).sort((a, b) => fin.times[a] - fin.times[b]);
+    const rows = fin.ids.map(id => {
+      const place = order.indexOf(id) + 1, time = fin.times[id] || 0, pts = place ? (PLACE_PTS[place - 1] || 0) + 3 : 0;
+      const nm = (players.find(p => p.id === id) || {}).name || fin.names[id] || 'Player';
+      const e = sess.tbl[id] || (sess.tbl[id] = { id, name: nm, pts: 0, wins: 0, races: 0 });
+      e.name = nm; e.pts += pts; e.races++; if (place === 1) e.wins++;
+      return { id, name: nm, place, time, pts };
+    }).sort((a, b) => (a.place || 99) - (b.place || 99));
+    sessTable = Object.values(sess.tbl).sort((a, b) => b.pts - a.pts || b.wins - a.wins);
+    const m = { t: 'res', sess: sess.id, n: fin.n, track: fin.track, rows, table: sessTable };
+    toAll(m); onResults(m); toAll(lobbyMsg());
+  }
+  // Everyone (host too): show the results and send my own row to the online sheet (points: online races only)
+  function onResults(m) {
+    if (!m || !Array.isArray(m.rows)) return;
+    const first = !lastRes || lastRes.sess !== m.sess || lastRes.n !== m.n;
+    lastRes = { sess: m.sess, n: m.n, track: m.track, rows: m.rows }; if (Array.isArray(m.table)) sessTable = m.table;
+    if (!first) return;
+    G.toast('Results: ' + m.rows.filter(r => r.place).map(r => ordn(r.place) + ' ' + r.name).join(', '));
+    const me = m.rows.find(r => r.id === myId), T = G.TRACKS[m.track];
+    if (me && me.place && me.time > 0 && T && window.SHEET)
+      SHEET.race({ game: GAME, track: T.n, car: G.car.body, place: me.place, players: m.rows.length, laps: 3, time: Math.round(me.time * 100) / 100,
+        online: 1, session: m.sess, id: m.sess + '-r' + m.n + '-' + String(myId).replace(/[^a-z0-9]/gi, '').slice(-8) });
+    render();
+  }
+  function tableHtml() {
+    if (!sessTable.length) return '';
+    let h = '<div class="gl">Session leaderboard</div><div class="mp-pl">' + sessTable.map((e, i) => '<div><b>' + (i + 1) + '. ' + esc(e.name) + (e.id === myId ? ' (you)' : '') + '</b><span>' +
+      e.wins + ' win' + (e.wins === 1 ? '' : 's') + ' · ' + e.races + ' race' + (e.races === 1 ? '' : 's') + ' · <b style="color:var(--y)">' + e.pts + ' pts</b></span></div>').join('') + '</div>';
+    if (lastRes && G.TRACKS[lastRes.track]) h += '<p class="note">Last race (' + esc(G.TRACKS[lastRes.track].n) + '): ' +
+      lastRes.rows.map(r => r.place ? ordn(r.place) + ' ' + esc(r.name) + ' ' + fmtT(r.time) : esc(r.name) + ' did not finish').join(' · ') + '. Session points: place + 3 for the laps; the leaderboard also adds best-time and record bonuses.</p>';
+    return h;
+  }
+  const fmtT = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 
   // ---------- client ----------
   function join(c) {
@@ -221,11 +273,13 @@
     if (!m || typeof m !== 'object') return;
     connT = performance.now();
     if (m.t === 'lobby') {
-      players = m.players || []; pickTrack = m.track | 0;
+      players = m.players || []; pickTrack = m.track | 0; if (Array.isArray(m.table)) sessTable = m.table;
+      if (m.res && (!lastRes || lastRes.sess !== m.res.sess || lastRes.n !== m.res.n)) onResults(Object.assign({ table: m.table }, m.res));
       if (view === 'connecting') { view = 'client'; msg = ''; G.toast('Joined race ' + code); }
       if (view === 'client') render();
     } else if (m.t === 'go') { if (m.slots && myId in m.slots) beginRace(m); }
     else if (m.t === 's') onStates(m.p || {});
+    else if (m.t === 'res') onResults(m);
     else if (m.t === 'no') fail(m.why || 'The host turned the request down.');
   }
 
@@ -265,6 +319,7 @@
     endRace(); setRestart(true);
     try { if (peer) peer.destroy(); } catch (e) {}
     peer = null; hostConn = null; conns = new Map(); players = []; MP.role = null; code = ''; myId = null;
+    sess = null; fin = null; sessTable = []; lastRes = null;
     if (!quiet) { view = 'home'; msg = ''; }
   }
   function fail(text) { leave(true); view = 'home'; msg = text; openLobby(); }
@@ -298,14 +353,14 @@
       const nt = Math.min(...players.map(p => p.nt || 7));
       if (pickTrack >= nt) pickTrack = nt - 1;
       h = '<div class="mp-code">Race code<b>' + esc(code) + '</b></div><button class="btn ghost mp-w" id="mpShare">Share code</button>' + list() +
-        '<div class="gl">Track' + (nt < nTracks() ? ' (tracks in both games)' : '') + '</div><div class="mp-tk">' +
+        tableHtml() + '<div class="gl">Track' + (nt < nTracks() ? ' (tracks in both games)' : '') + '</div><div class="mp-tk">' +
         G.TRACKS.slice(0, nt).map((d, i) => '<button class="tk' + (i === pickTrack ? ' mp-sel' : '') + '" data-i="' + i + '"><span class="flag" style="background:' + d.flag + '"></span><b>' + esc(d.n) + '</b><span>' + esc(d.sub || '') + '</span></button>').join('') + '</div>' +
         '<button class="btn primary mp-w" id="mpStart"' + (players.length < 2 ? ' disabled' : '') + '>' + (players.length < 2 ? 'Waiting for friends to join…' : 'Start race: ' + esc(G.TRACKS[pickTrack].n)) + '</button>' +
         '<p class="note">3 laps. Everyone races the same track; no AI rivals.</p>' +
         '<button class="btn ghost mp-w" id="mpLeave">End session</button>';
     } else if (view === 'client') {
       const hp = players.find(p => p.host), t = G.TRACKS[pickTrack];
-      h = '<div class="mp-code">Race code<b>' + esc(code) + '</b></div>' + list() +
+      h = '<div class="mp-code">Race code<b>' + esc(code) + '</b></div>' + list() + tableHtml() +
         '<p class="note">Waiting for ' + esc(hp ? hp.name : 'the host') + ' to start' + (t ? ' (track: ' + esc(t.n) + ')' : '') + '. Use the Garage on the main menu before joining to change your car.</p>' +
         '<button class="btn ghost mp-w" id="mpLeave">Leave race</button>';
     }
@@ -360,6 +415,7 @@
       if (b) b.addEventListener('click', e => { if (!MP.role) return; e.stopImmediatePropagation(); view = MP.role; openLobby(); }, true);
     }
     window.addEventListener('pagehide', () => leave(true));
+    if (window.SHEET) SHEET.onResult(x => { if (x.pts > 0) G.toast('+' + x.pts + ' leaderboard points' + (x.rec ? ': new track record!' : x.pb ? ': personal best!' : '')); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
