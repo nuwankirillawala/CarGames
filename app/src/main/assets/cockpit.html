@@ -1208,7 +1208,7 @@ if(window.THREE){
 </div>
 <script>
 {
-const P=Math.PI,SMAX=.68,BRK=420,FR=45,CREEP=24,VREV=70,GRIP=430,ROADW=120,GE=['P','R','N','D'];
+const P=Math.PI,SMAX=.68,BRK=420,FR=45,CREEP=24,VREV=70,GRIP=430,GE=['P','R','N','D'];
 let LAPS=3;try{const v=+localStorage.getItem('cockpit-laps');if([1,2,3,5,8].includes(v))LAPS=v}catch(e){}
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=id=>document.getElementById(id);
@@ -1276,6 +1276,8 @@ const PROF={
 let IDLE=900,RED=7000;
 const saveCar=()=>{try{localStorage.setItem('globeracer-car',JSON.stringify(car))}catch(e){}};
 
+/* road width: 2 lanes = 120; tracks with lanes:4 get a 4-lane road. ROADW is set per track (scenery is generated with it, and load() sets it) */
+let ROADW=120;const RWOF=d=>d&&d.lanes===4?200:120;
 const TRACKS=[
  {n:'France',sub:'Lavender loop',humps:[.3,.72],hill:16,holes:4,towns:['Valensole','Sault'],tsign:'#ffffff',flag:'linear-gradient(90deg,#0055a4 33%,#fff 33% 66%,#ef4135 66%)',
   pts:[[300,1700],[300,600],[500,300],[900,250],[1200,500],[1300,900],[1700,1000],[1800,1400],[1500,1750],[900,1650],[600,1800]],
@@ -1297,7 +1299,7 @@ const TRACKS=[
   ground:'#b8a86a',dk:'rgba(80,60,0,.18)',lt:'rgba(255,255,220,.1)',shoulder:'#a89060',road:'#47484b',edge:'#ded8c8',center:'#f4f4f4',kerb:1,
   houses:['#d9895b','#e6c45c','#7cc0c4','#d96b8c'],props:[['palm',90,16,22],['stall',30,18,24],['house',40,20,30],['cow',18,8,9],['tree',40,14,22],['flower',30,5,7]],land:'palace',tukAI:1,ai:156,
   side:[['cow',10,8,4,.15,.95,0,0]],spots:[{k:'plaza',at:.2,w:300,d:170,stall:'stall',tree:'palm',lamp:'lamp',crowd:14,kids:4,label:'Bazaar'},{k:'farm',at:.6,w:280,d:170,crop:'wheat',tractor:1,barnC:'#d9895b',label:'Wheat fields'}]},
- {n:'China',sub:'Great Wall hills',hill:30,holes:9,flag:'radial-gradient(circle at 28% 35%,#ffde00 16%,#de2910 19%)',
+ {n:'China',sub:'Great Wall hills',lanes:4,hill:30,holes:9,flag:'radial-gradient(circle at 28% 35%,#ffde00 16%,#de2910 19%)',
   pts:[[300,1750],[250,1000],[600,800],[300,500],[600,200],[1000,350],[900,700],[1300,800],[1500,400],[1800,500],[1750,1100],[1400,1300],[1700,1700],[1000,1800]],
   ground:'#6f9a55',dk:'rgba(0,40,0,.2)',lt:'rgba(255,255,220,.08)',shoulder:'#a99a78',road:'#3d3f44',edge:'#f2f2f2',center:'#ffd23f',kerb:1,
   houses:['#8a2b2b'],props:[['pagoda',14,30,40],['bamboo',90,12,18],['tree',90,14,24],['rock',30,12,20],['ftree',30,16,24],['crag',8,22,34]],wall:1,lanterns:1,over:[{style:'china',at:.35}],ai:162,
@@ -1332,7 +1334,7 @@ const TRACKS=[
   houses:['#7a4a2a','#8a5a36'],props:[['pine',190,16,28],['peak',10,130,210],['izba',16,22,30],['icerock',26,10,22],['snowman',8,7,9],['spile',20,8,14],['logs',8,8,12]],spots:[{k:'rink',at:.15,w:220,d:150,kids:6,tree:'stree',label:'Skating rink'},{k:'camp',at:.7,w:160,d:130,tents:2,tent:'izba',people:3}],
   areas:[{k:'lake',cx:1450,cy:700,rx:160,ry:120,label:'Frozen Lake'}],lms:[{sub:'church',x:620,y:700,cr:64,label:'Ice Cathedral'}],ai:150},
  /* tracks 11-14 use the Kenney model kits (models/racing, holiday, pirate, factory); without the files they fall back to simple shapes */
- {n:'Grand Prix',sub:'Formula circuit, long lap',kerb:1,hill:6,f1AI:1,noFans:1,ai:168,tsign:'#ffffff',flag:'repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/8px 8px',
+ {n:'Grand Prix',sub:'Formula circuit, long lap',lanes:4,kerb:1,hill:6,f1AI:1,noFans:1,ai:168,tsign:'#ffffff',flag:'repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/8px 8px',
   pts:[[300,1800],[300,1200],[200,900],[300,600],[200,300],[500,150],[780,240],[730,600],[600,800],[800,1000],[1120,920],[1120,620],[1090,320],[1350,160],[1700,200],[1850,500],[1640,720],[1470,700],[1390,850],[1540,1050],[1850,1000],[1850,1400],[1600,1500],[1350,1350],[1100,1300],[900,1450],[1050,1700],[800,1880],[450,1880]],
   ground:'#5f9e45',dk:'rgba(10,50,0,.18)',lt:'rgba(220,255,200,.08)',shoulder:'#d8d2c0',road:'#35363b',edge:'#ffffff',center:null,
   houses:['#e8e8ea'],props:[['rtree',70,16,24],['rtree2',60,10,16],['rtent',10,18,24],['bboard',14,18,22],['banner',10,8,8]],
@@ -1559,9 +1561,9 @@ const starRow=(n,sz)=>[0,1,2].map(i=>`<svg viewBox="0 0 24 24" width="${sz}" hei
 
 function noisePat(base,dk,lt,n){const e=document.createElement('canvas');e.width=e.height=128;const x=e.getContext('2d');x.fillStyle=base;x.fillRect(0,0,128,128);
  for(let i=0;i<n;i++){x.fillStyle=Math.random()<.55?dk:lt;const r=1+Math.random()*2.2;x.fillRect(Math.random()*128,Math.random()*128,r,r)}return c.createPattern(e,'repeat')}
-const TRK=TRACKS.map((d,i)=>{const t=makeTrack(d.pts);return {t,sc:scenery(d,t,1234+i*977)}});
+const TRK=TRACKS.map((d,i)=>{ROADW=RWOF(d);const t=makeTrack(d.pts);return {t,sc:scenery(d,t,1234+i*977)}});
 
-function load(i){ti=i;D=TRACKS[i];T=TRK[i].t;SC=TRK[i].sc;
+function load(i){ti=i;D=TRACKS[i];ROADW=RWOF(D);T=TRK[i].t;SC=TRK[i].sc;
  pat=noisePat(D.ground,D.dk,D.lt,1600);patRoad=noisePat(D.road,'rgba(0,0,0,.18)','rgba(255,255,255,.05)',700);
  const B=BODY[car.body];IDLE=PROF[car.body].idle;RED=PROF[car.body].red;const [x,y,a]=at(T,40);
  me={x:x-Math.sin(a)*26,y:y+Math.cos(a)*26,a,v:0,st:0,l:B.l,w:B.w,B,laps:0,half:false,g:1,rpm:IDLE,shiftT:0,lim:false,idx:Math.round(40/T.ds),sd:40,lat:26,us:false,off:false,dist:0,top:0,hits:0,sinks:0,dmg:[],broken:{},sinkT:0,wade:0,told:{},air:0,airMax:0,slope:0,kx:0,ky:0,spin:0};parts=[];shk=0;lotNext=0;clearTimeout(winT);
@@ -1655,9 +1657,9 @@ function update(dt){
   tgt*=1-SC.feat.tsl[Math.floor((((ai.s%T.L)+T.L)%T.L)/T.ds)%T.n]*1.2;if(ai.done)tgt=Math.min(tgt,ai.vmax*.55);
   ai.v=ai.v<tgt?Math.min(tgt,ai.v+DF.acc*dt):Math.max(tgt,ai.v-300*dt);
   ai.s+=ai.v*dt;if(ai.s>=T.L){ai.s-=T.L;ai.lap++;if(ai.lap>=LAPS&&!ai.done){ai.done=time;ai.bay=lotNext++}}
-  ai.otT-=dt;if(ai.otT<=0){const ln=bend>.25?Math.sign(angD(a2,a1))*32*DF.line:0;ai.ot=ln+(Math.random()*2-1)*34*(1-DF.line*.55);ai.otT=bend>.25?.8:2+Math.random()*3}
+  ai.otT-=dt;if(ai.otT<=0){const wk=ROADW/120,ln=bend>.25?Math.sign(angD(a2,a1))*32*wk*DF.line:0;ai.ot=ln+(Math.random()*2-1)*34*wk*(1-DF.line*.55);ai.otT=bend>.25?.8:2+Math.random()*3}
   let ds=me.sd-ai.s;if(ds>T.L/2)ds-=T.L;if(ds<-T.L/2)ds+=T.L;
-  if(ds>0&&ds<120*DF.avoid+20&&Math.abs(me.lat-ai.off)<42)ai.ot=me.lat>ai.off?Math.max(-40,me.lat-50):Math.min(40,me.lat+50);
+  if(ds>0&&ds<120*DF.avoid+20&&Math.abs(me.lat-ai.off)<42){const wk=ROADW/120;ai.ot=me.lat>ai.off?Math.max(-40*wk,me.lat-50):Math.min(40*wk,me.lat+50)}
   for(const r of SC.feat.rocks){let dr=r.s-ai.s;if(dr<-T.L/2)dr+=T.L;if(dr>0&&dr<230&&Math.abs(r.lat-ai.ot)<36)ai.ot=r.lat>0?Math.max(-46,r.lat-50):Math.min(46,r.lat+50)}
   ai.off+=(ai.ot-ai.off)*Math.min(1,dt*1.6)+ai.kv*dt;ai.kv*=Math.exp(-3*dt);ai.yaw*=Math.exp(-3*dt);ai.off=Math.max(-ROADW/2-25,Math.min(ROADW/2+25,ai.off));placeAI(ai);
   if(ai.done&&SC.feat.lot&&ai.lap>=LAPS&&ai.s>SC.feat.lot.s-300&&ai.s<SC.feat.lot.s){ai.free=true;ai.pt=0;ai.wps=parkPath(ai.s,ai.bay)}}
@@ -2346,7 +2348,9 @@ const W3=(()=>{let mRT={},mQ=null,mQS=null,mQC=null,mTick=0,shF=0,sinceB=0,slowN
  function roads(grp){const F=SC.feat,HW=ROADW/2+2,k=4;
   const tex=ctex(256,384,(g,w,h)=>{const u=w/(HW*2);g.fillStyle=D.road;g.fillRect(0,0,w,h);grain(g,w,h,D.dirt?5200:3400,D.dirt?.22:.13);
    if(D.dirt){g.fillStyle='rgba(40,25,10,.16)';for(const l of [-22,22])g.fillRect(w/2+(l-6)*u,0,12*u,h)}
-   else{g.fillStyle='rgba(0,0,0,.12)';for(const l of [-30,30])g.fillRect(w/2+(l-7)*u,0,14*u,h)}
+   else{g.fillStyle='rgba(0,0,0,.12)';for(const l of (D.lanes===4?[-ROADW*3/8,-ROADW/8,ROADW/8,ROADW*3/8]:[-30,30]))g.fillRect(w/2+(l-7)*u,0,14*u,h)}
+   /* 4-lane roads: white dashed lines between the lanes (and down the middle when there is no centre line) */
+   if(D.lanes===4){g.fillStyle='rgba(255,255,255,.85)';for(const l of (D.center?[-ROADW/4,ROADW/4]:[-ROADW/4,0,ROADW/4]))for(const y0 of [0,48])g.fillRect(w/2+l*u-1.4*u,y0*k,2.8*u,22*k)}
    g.fillStyle=D.edge;g.fillRect(0,0,5*u,h);g.fillRect(w-5*u,0,5*u,h);
    if(D.center){g.fillStyle=D.center;if(D.dbl){g.fillRect(w/2-4.5*u,0,2.2*u,h);g.fillRect(w/2+2.3*u,0,2.2*u,h)}else for(const y0 of [0,48])g.fillRect(w/2-1.6*u,y0*k,3.2*u,22*k)}
    else if(!D.kerb&&!D.dirt){g.fillStyle='rgba(255,255,255,.5)';for(const y0 of [0,48])g.fillRect(w/2-1*u,y0*k,2*u,14*k)}},1);
