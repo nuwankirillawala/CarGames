@@ -81,7 +81,7 @@ Every game file starts with a small injected `<script>` that suspends Web Audio 
 - Lighting: daytime ground/roads are MeshLambert (colour `GN` normalises hemi+sun to the old unlit brightness) and receive shadows; the shadow box (840 units) follows the player, `shadowMap.autoUpdate=false` with one update per frame (Medium: every other frame) so the mirror render doesn't redraw shadows.
 - Effects (visual only): `W3.crash()` sparks/leaves/smoke from `crashFx` and car bumps, `hitFlash()` red edge flash, rival exhaust puffs, night head/tail light sprites (`carGlow`).
 - People: `models.json` `people` lists Blocky Characters; pedestrians at crossings are animated clones (idle, sprint when fleeing) in `W3` (`pedM`), and `fan1..4` are static spectators.
-- Player car: garage, pause and win screens show `MODELS.car(car)` in `V3` (`pick()`), painted in the player's colour; bodies without a model (tuk, moto, bug) keep the code-built car. Model parts are shared, so `V3.dispose` skips nodes marked `userData.mdl`.
+- Player car: garage, pause and win screens show `MODELS.car(car)` in `V3` (`pick()`), painted in the player's colour; every body now has a model: tuk, moto and bug use the user's own models in models/custom/ (with a driver/rider; front +Z, plain materials, no textures). Untextured models are painted by colour group: every material sharing the main body colour changes together; meshes under a `driver` node are never painted. Model parts are shared, so `V3.dispose` skips nodes marked `userData.mdl`.
 - Debug: `GAME.gfx`, `GAME.SC` ("auto/medium"), `GAME.MODELS.status`.
 
 ## Testing

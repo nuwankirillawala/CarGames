@@ -7,7 +7,10 @@
   "pickup": "truck.glb",
   "super": "race-future.glb",
   "truck": "delivery.glb",
-  "f1": "racing/raceCarRed.glb"
+  "f1": "racing/raceCarRed.glb",
+  "bug": "custom/classic_bug.glb",
+  "tuk": "custom/three_wheeler_with_driver.glb",
+  "moto": "custom/motorbike_with_driver.glb"
  },
  "props": {
   "tree": "tree_default.glb",

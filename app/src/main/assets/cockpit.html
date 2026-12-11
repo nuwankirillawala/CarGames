@@ -2276,20 +2276,20 @@ const MODELS=(()=>{const cars={},props={},chars=[],pcache=new Map(),icache=new M
  function pixels(img){if(icache.has(img))return icache.get(img);let d=null;try{const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);d={w:cv.width,h:cv.height,a:g.getImageData(0,0,cv.width,cv.height).data}}catch(e){d=null}icache.set(img,d);return d}
  const usable=(r,g,b,grey)=>{const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(r+g+b)/3;return l>40&&l<238&&(grey||mx-mn>34)};
  function findPaint(root){for(const grey of [false,true]){const hist=new Map(),hist2=new Map();
-   root.traverse(n=>{if(!n.isMesh||/wheel|tire|tyre|glass|window|light|lamp/.test((n.name||'').toLowerCase()))return;const mats=[].concat(n.material),g=n.geometry,pos=g.attributes.position,uv=g.attributes.uv,ix=g.index;
+   root.traverse(n=>{if(!n.isMesh||/wheel|tire|tyre|glass|window|light|lamp|driver|rider/.test((n.name||'').toLowerCase())||(()=>{for(let q=n.parent;q;q=q.parent)if(/^driver/i.test(q.name||''))return true;return false})())return;const mats=[].concat(n.material),g=n.geometry,pos=g.attributes.position,uv=g.attributes.uv,ix=g.index;
     const tri=ix?ix.count/3:pos.count/3,st=Math.max(1,Math.floor(tri/3000)),A=new THREE.Vector3(),Bv=new THREE.Vector3(),C=new THREE.Vector3();
     for(let t=0;t<tri;t+=st){const i0=ix?ix.getX(t*3):t*3,i1=ix?ix.getX(t*3+1):t*3+1,i2=ix?ix.getX(t*3+2):t*3+2;A.fromBufferAttribute(pos,i0);Bv.fromBufferAttribute(pos,i1);C.fromBufferAttribute(pos,i2);
      const area=Bv.sub(A).cross(C.sub(A)).length();let mi=0;if(g.groups.length){for(const gr of g.groups)if(t*3>=gr.start&&t*3<gr.start+gr.count){mi=gr.materialIndex;break}}const m=mats[mi]||mats[0];if(!m)continue;
      let r,gg,b,key,tx=null;if(m.map&&m.map.image&&uv){tx=m.map;const px=pixels(m.map.image);if(!px)continue;const u=(uv.getX(i0)+uv.getX(i1)+uv.getX(i2))/3,w=(uv.getY(i0)+uv.getY(i1)+uv.getY(i2))/3,
        x=Math.min(px.w-1,Math.max(0,Math.floor((u-Math.floor(u))*px.w))),yy=Math.min(px.h-1,Math.max(0,Math.floor((m.map.flipY?1-(w-Math.floor(w)):w-Math.floor(w))*px.h))),o=(yy*px.w+x)*4;
        r=px.a[o];gg=px.a[o+1];b=px.a[o+2];key='t'+m.map.uuid+':'+(r>>3)+','+(gg>>3)+','+(b>>3)}
-     else{const cl=m.color.clone().convertLinearToSRGB();r=cl.r*255;gg=cl.g*255;b=cl.b*255;key='m'+m.uuid}
-     {const l=(r+gg+b)/3;if(l>55&&l<200){const h2=hist2.get(key)||{w:0,m,tx,rgb:[r,gg,b]};h2.w+=area;hist2.set(key,h2)}}
-     if(!usable(r,gg,b,grey))continue;const h=hist.get(key)||{w:0,m,tx,rgb:[r,gg,b]};h.w+=area;hist.set(key,h)}});
+     else{const cl=m.color.clone().convertLinearToSRGB();r=cl.r*255;gg=cl.g*255;b=cl.b*255;key='m'+(r>>3)+','+(gg>>3)+','+(b>>3)}
+     {const l=(r+gg+b)/3;if(l>55&&l<200){const h2=hist2.get(key)||{w:0,m,ms:new Set(),tx,rgb:[r,gg,b]};h2.w+=area;h2.ms.add(m);hist2.set(key,h2)}}
+     if(!usable(r,gg,b,grey))continue;const h=hist.get(key)||{w:0,m,ms:new Set(),tx,rgb:[r,gg,b]};h.w+=area;h.ms.add(m);hist.set(key,h)}});
    const L=[...hist.values()].sort((a,b)=>b.w-a.w),best=L[0];
    if(best){/* the second colour of a two-tone car: the next biggest colour that is clearly different from the first */
-    const far=h=>h.tx===best.tx&&(h.tx?Math.hypot(h.rgb[0]-best.rgb[0],h.rgb[1]-best.rgb[1],h.rgb[2]-best.rgb[2])>70:h.m!==best.m),sec=grey?null:[...hist2.values()].sort((a,b)=>b.w-a.w).find(h=>far(h)&&h.w>best.w*.15)||null;
-    return best.tx?{tex:best.tx,rgb:best.rgb,rgb2:sec&&sec.rgb}:{mat:best.m,mat2:sec&&sec.m}}}return null}
+    const far=h=>h.tx===best.tx&&(Math.hypot(h.rgb[0]-best.rgb[0],h.rgb[1]-best.rgb[1],h.rgb[2]-best.rgb[2])>70),sec=grey?null:[...hist2.values()].sort((a,b)=>b.w-a.w).find(h=>far(h)&&h.w>best.w*.15)||null;
+    return best.tx?{tex:best.tx,rgb:best.rgb,rgb2:sec&&sec.rgb}:{mat:best.m,mats:[...best.ms],mat2:sec&&sec.m,mats2:sec?[...sec.ms]:null}}}return null}
  function recolor(tex,pairs){const px=pixels(tex.image);if(!px)return null;const cv=document.createElement('canvas');cv.width=px.w;cv.height=px.h;const g=cv.getContext('2d'),im=g.createImageData(px.w,px.h),d=im.data,a=px.a,
   P2=pairs.map(([rgb,paint])=>{const pc=new THREE.Color(paint);return [rgb,pc.r*255,pc.g*255,pc.b*255,Math.max(1,(rgb[0]+rgb[1]+rgb[2])/3)]});
   for(let i=0;i<a.length;i+=4){d[i]=a[i];d[i+1]=a[i+1];d[i+2]=a[i+2];d[i+3]=a[i+3];
@@ -2298,7 +2298,7 @@ const MODELS=(()=>{const cars={},props={},chars=[],pcache=new Map(),icache=new M
  /* a car for the world, with this paint; materials are shared per model and colour */
  function car(cfg){const m=cars[cfg.body];if(!m)return null;const g=m.wrap.clone(true),pt=m.paint;if(!pt||!cfg.paint)return g;
   const p2=cfg.paint2&&(pt.rgb2||pt.mat2)?cfg.paint2:'',key=m.id+'|'+cfg.paint+'|'+p2;let sw=pcache.get(key);
-  if(!sw){sw=new Map();if(pt.mat){const nm=pt.mat.clone();nm.color.set(cfg.paint).convertSRGBToLinear();sw.set(pt.mat,nm);if(p2){const n2=pt.mat2.clone();n2.color.set(p2).convertSRGBToLinear();sw.set(pt.mat2,n2)}}
+  if(!sw){sw=new Map();if(pt.mat){const paint=(L,c2)=>{for(const m0 of L){const nm=m0.clone();nm.color.set(c2).convertSRGBToLinear();sw.set(m0,nm)}};paint(pt.mats||[pt.mat],cfg.paint);if(p2)paint(pt.mats2||[pt.mat2],p2)}
    else{const nt=recolor(pt.tex,p2?[[pt.rgb,cfg.paint],[pt.rgb2,p2]]:[[pt.rgb,cfg.paint]]);if(nt)g.traverse(n=>{if(n.isMesh)for(const mt of [].concat(n.material))if(mt.map===pt.tex&&!sw.has(mt)){const c2=mt.clone();c2.map=nt;sw.set(mt,c2)}})}pcache.set(key,sw)}
   g.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(x=>sw.get(x)||x):sw.get(n.material)||n.material});return g}
  /* scenery: geometry baked to 1 unit tall, standing on y=0, ready to instance */
