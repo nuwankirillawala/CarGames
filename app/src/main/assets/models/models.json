@@ -8,9 +8,18 @@
   "super": "race-future.glb",
   "truck": "delivery.glb",
   "f1": "racing/raceCarRed.glb",
-  "bug": "custom/classic_bug.glb",
-  "tuk": "custom/three_wheeler_with_driver.glb",
-  "moto": "custom/motorbike_with_driver.glb"
+  "bug": {
+   "file": "classic-bug.glb",
+   "paint2": false
+  },
+  "tuk": {
+   "file": "three-wheeler-driver.glb",
+   "paint2": false
+  },
+  "moto": {
+   "file": "motorbike-driver.glb",
+   "paint2": false
+  }
  },
  "props": {
   "tree": "tree_default.glb",

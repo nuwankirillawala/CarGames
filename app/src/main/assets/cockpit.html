@@ -2271,7 +2271,7 @@ const MODELS=(()=>{const cars={},props={},chars=[],pcache=new Map(),icache=new M
   inner.scale.setScalar(B.l*(e.scale||1)/Math.max(1e-6,sz.x));wrap.updateMatrixWorld(true);bb.setFromObject(wrap);
   const c=bb.getCenter(new THREE.Vector3());inner.position.set(-c.x,-bb.min.y,-c.z);
   s.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=false}});
-  return {wrap,paint:findPaint(s),id:k}}
+  const pt=findPaint(s);if(pt&&e.paint2===false){pt.rgb2=null;pt.mat2=null;pt.mats2=null}return {wrap,paint:pt,id:k}}
  /* the car's paint is the colour that covers the most body area (skipping wheels, glass and greys) */
  function pixels(img){if(icache.has(img))return icache.get(img);let d=null;try{const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);d={w:cv.width,h:cv.height,a:g.getImageData(0,0,cv.width,cv.height).data}}catch(e){d=null}icache.set(img,d);return d}
  const usable=(r,g,b,grey)=>{const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(r+g+b)/3;return l>40&&l<238&&(grey||mx-mn>34)};
