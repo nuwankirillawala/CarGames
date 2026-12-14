@@ -165,6 +165,15 @@ button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
 #dirS[data-d=b] #dirKnob{transform:translateY(100%);background:linear-gradient(#ff8a8a,#d62f32);box-shadow:0 3px 0 #6d1213,0 0 14px rgba(229,56,59,.35)}
 #ctl.arw #pedals,#ctl.arw #wheel{display:none}#ctl.arw .arb{display:grid}#ctl.arw #dirS{display:grid}
 #ctl.arw{align-items:flex-end;padding-bottom:16px}
+/* nitro button: sits above the wheel (or the right arrow); the ring shows the gauge, it glows blue when ready */
+#nosB{position:absolute;right:16px;bottom:calc(min(52vw,31vh,250px) + 26px);width:66px;height:66px;border-radius:50%;border:none;touch-action:none;cursor:pointer;display:grid;place-items:center;padding:0;
+ background:radial-gradient(circle at 50% 40%,#2a3448,#141a26);box-shadow:0 5px 0 #0b0c0e,inset 0 2px 0 rgba(255,255,255,.15);color:#7f8a9c;font:11px 'Russo One',sans-serif}
+#nosB svg{position:absolute;inset:0;width:100%;height:100%}#nosB b{font-weight:400;letter-spacing:.04em;position:relative}
+#nosB.rdy{color:#e8f4ff;background:radial-gradient(circle at 50% 40%,#2f7fe0,#123a7a);box-shadow:0 5px 0 #0b0c0e,0 0 18px rgba(90,180,255,.65),inset 0 2px 0 rgba(255,255,255,.25)}
+#nosB.go{color:#fff;background:radial-gradient(circle at 50% 40%,#7fd0ff,#2f6fe0);transform:translateY(3px);box-shadow:0 2px 0 #0b0c0e,0 0 26px rgba(120,200,255,.9)}
+#nosB.off{display:none}
+#ctl.arw #nosB{bottom:128px}
+@media(prefers-reduced-motion:no-preference){#nosB.rdy{animation:nosP 1.4s ease-in-out infinite}}@keyframes nosP{50%{box-shadow:0 5px 0 #0b0c0e,0 0 28px rgba(90,180,255,.95),inset 0 2px 0 rgba(255,255,255,.25)}}
 @media(max-width:370px){.arb{width:80px;height:80px}#dirS{width:104px;height:100px}}
 @media(prefers-reduced-motion:reduce){#dirKnob{transition:none}}
 
@@ -1113,6 +1122,7 @@ if(window.THREE){
     <button class="pd fwd" id="fwdP" aria-label="Go pedal: drives forward"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4l8 10h-5v6H9v-6H4z"/></svg><b>GO</b></button>
     <button class="pd back" id="backP" aria-label="Back pedal: brakes, then reverses"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20 4 10h5V4h6v6h5z"/></svg><b>BACK</b></button>
    </div>
+   <button id="nosB" aria-label="Nitro boost"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="3"/><circle id="nosRing" cx="18" cy="18" r="15.5" fill="none" stroke="#5ab4ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="97.4" transform="rotate(-90 18 18)"/></svg><b>NITRO</b></button>
    <button class="arb" id="arL" aria-label="Steer left"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 4 6.5 12l9 8z"/></svg></button>
    <div id="dirS" data-d="f" role="group" aria-label="Direction"><div id="dirKnob"></div><button data-d="f" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 4l8 10h-5v6H9v-6H4z"/></svg>FORWARD</button><button data-d="b" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 20 4 10h5V4h6v6h5z"/></svg>BACK</button></div>
    <button class="arb" id="arR" aria-label="Steer right"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 4l9 8-9 8z"/></svg></button>
@@ -1164,6 +1174,12 @@ if(window.THREE){
    <div class="seg" id="camS" role="radiogroup" aria-label="Camera"><button data-v="cockpit" role="radio">In car</button><button data-v="chase" role="radio">Chase (behind)</button></div>
    <div class="gl">Laps per race</div>
    <div class="seg" id="lapsB" role="radiogroup" aria-label="Laps per race"><button data-l="1" role="radio">1</button><button data-l="2" role="radio">2</button><button data-l="3" role="radio">3</button><button data-l="5" role="radio">5</button><button data-l="8" role="radio">8</button></div>
+   <div class="gl">Rival cars</div>
+   <div class="seg" id="rivB" role="radiogroup" aria-label="Rival cars"><button data-r="mixed" role="radio">Mixed</button><button data-r="mine" role="radio">Same as mine</button><button data-r="type" role="radio">One type</button><button data-r="random" role="radio">Random</button></div>
+   <p class="note" id="rivTip" style="margin:-4px 0 0"></p>
+   <div class="gl">Nitro boost</div>
+   <div class="seg" id="nosS" role="radiogroup" aria-label="Nitro boost"><button data-n="1" role="radio">On</button><button data-n="0" role="radio">Off</button></div>
+   <p class="note" style="margin:-4px 0 0">Collect blue nitro cans on the road, or let the gauge fill as you drive. Tap NITRO for an instant burst of speed that holds until you brake, hit something or leave the road. The gauge waits a few seconds before it fills again.</p>
    <div class="gl">Controls</div>
    <div class="seg" id="ctrlB" role="radiogroup" aria-label="Controls"><button data-c="wheel" role="radio">Wheel + pedals</button><button data-c="arrows" role="radio">Arrow buttons</button></div>
    <p class="note" id="ctrlTip" style="margin:-4px 0 0"></p>
@@ -1215,6 +1231,8 @@ const $=id=>document.getElementById(id);
 const DIFF={easy:{n:'Easy',top:.8,acc:105,lat:300,brk:230,ahead:.85,behind:1,line:0,avoid:1,err:.12,start:.9,bodies:['sedan','suv','pickup'],tip:'Slower rivals who brake early, make mistakes and wait for you.'},
  normal:{n:'Normal',top:.9,acc:138,lat:350,brk:300,ahead:.95,behind:1.04,line:.5,avoid:1,err:.03,start:.35,bodies:['sports','sedan','suv'],tip:'Rivals close to your pace. Clean driving wins.'},
  hard:{n:'Hard',top:1,acc:178,lat:425,brk:385,ahead:1,behind:1.07,line:1,avoid:.35,err:0,start:0,bodies:['sports','sports','sedan'],tip:'Rivals at full race pace on perfect lines. They brake late, never slip up and won’t move aside.'}};
+let RIV='mixed';try{const r=localStorage.getItem('cockpit-rivals');if(['mixed','mine','type','random'].includes(r))RIV=r}catch(e){}
+let NOSON=true;try{NOSON=localStorage.getItem('cockpit-nitro')!=='0'}catch(e){}
 let diff='normal';try{const d=localStorage.getItem('globeracer-diff');if(DIFF[d])diff=d}catch(e){}
 const bestKey=i=>diff==='normal'?String(i):i+':'+diff;
 const BODY={
@@ -1642,11 +1660,13 @@ function load(i){ti=i;D=TRACKS[i];ROADW=RWOF(D);WSET(D);T=TRK[i].t;SC=TRK[i].sc;
  me={x:x-Math.sin(a)*26,y:y+Math.cos(a)*26,a,v:0,st:0,l:B.l,w:B.w,B,laps:0,half:false,g:1,rpm:IDLE,shiftT:0,lim:false,idx:Math.round(40/T.ds),sd:40,lat:26,us:false,off:false,dist:0,top:0,hits:0,sinks:0,dmg:[],broken:{},sinkT:0,wade:0,told:{},air:0,airMax:0,slope:0,kx:0,ky:0,spin:0};parts=[];shk=0;lotNext=0;clearTimeout(winT);
  for(const q of SC.feat.peds){q.x=q.ox;q.y=q.oy}
  const cols=['#2f6fe0','#ffbe0b','#06d6a0','#8338ec','#ff006e','#f2f2f2'],bodies=DIFF[diff].bodies.slice();if(D.tukAI&&diff!=='hard')bodies[1]='tuk';if(D.f1AI&&car.body==='f1')bodies.fill('f1');
+ /* Settings, Rival cars: mixed (the difficulty's set), the same body as yours, one body the game picks for all three, or a random body each */
+ {const all=Object.keys(BODY),pick=()=>all[Math.floor(Math.random()*all.length)];if(RIV==='mine')bodies.fill(car.body);else if(RIV==='type')bodies.fill(pick());else if(RIV==='random')for(let k=0;k<3;k++)bodies[k]=pick()}
  ais=[[110,-26],[110,26],[40,-26]].map(([s,o],k)=>({s,off:o,ot:o,otT:1+k,v:0,lap:0,vmax:BODY[bodies[k]].vmax*DIFF[diff].top*[.96,.99,1.03][k],wait:DIFF[diff].start+k*.12,
   cfg:{body:bodies[k],paint:cols[(k+i)%cols.length],stripe:k===1?'racing':k===2?'side':'none',sc:'#ffffff',glow:'off',num:[3,11,22][k]},x:0,y:0,a:0,done:0,dmg:[],broken:{},kv:0,yaw:0,slowT:0}));
  for(const ai of ais)placeAI(ai);
  camA=-P/2-me.a;time=0;bestLap=0;lapStart=0;gear='D';wheel=0;wrongT=0;
- $('ttl').innerHTML=`<span class="flag" style="background:${D.flag}"></span>`;$('ttl').append(D.n);drInit();if(window.MP)MP.loaded()}
+ $('ttl').innerHTML=`<span class="flag" style="background:${D.flag}"></span>`;$('ttl').append(D.n);drInit();nosInit();if(window.MP)MP.loaded()}
 function placeAI(ai){const [x,y,a]=at(T,ai.s);ai.x=x-Math.sin(a)*ai.off;ai.y=y+Math.cos(a)*ai.off;ai.a=a+(ai.yaw||0)}
 function show(id){if(window.MP)MP.hide();for(const o of ['menu','win','garage','pause','settings','trk'])$(o).classList.toggle('show',o===id);if(id!=='pause'&&id!=='win'&&id!=='garage')V3.hide()}
 let tt;function toast(msg){const e=$('toast');e.textContent=msg;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),2600)}
@@ -1720,6 +1740,22 @@ function segSeg(a,b){const d1x=a[2]-a[0],d1y=a[3]-a[1],d2x=b[2]-b[0],d2y=b[3]-b[
  return [a[0]+d1x*s,a[1]+d1y*s,b[0]+d2x*t,b[1]+d2y*t]}
 /* Dracula's Castle hazards (D.drac): wolves wait at the roadside and dash across when you come; the horse coach climbs the pass in one lane.
    Both hit (you lose speed). Also the storm timer (lightning, thunder) and the howls. W3 draws them (drBuild/drDraw), hud() draws the flash */
+/* Nitro: a gauge (NOS.ch 0..1) that fills slowly while you drive and by half for each blue can you pick up on the road. Full = ready:
+   NITRO jumps the speed at once to about 1.4 x your car's top speed and holds it until you brake, hit something (the speed drops), leave the road
+   or sink. Then the gauge waits (NOS.cool) before it fills again. Local to each phone. W3 draws the cans and the blue flame (nosBuild/nosDraw, fxTick) */
+let NOS=null;
+function nosInit(){NOS=null;$('nosB').classList.toggle('off',!NOSON);if(!NOSON||!T)return;NOS={ch:.3,on:0,cool:0,v:0,cans:[],ui:-1};
+ for(const f of [.16,.38,.6,.83]){const s=T.L*f+(Math.random()-.5)*200,lat=(Math.random()-.5)*(ROADW-50),[x,y]=SC.feat.tp(s,lat);NOS.cans.push({x,y,s,t:0})}nosUI()}
+function nosUI(){if(!NOS)return;const st=NOS.on?2:NOS.ch>=1?1:0,q=Math.round(NOS.ch*50)+st*100;if(q===NOS.ui)return;NOS.ui=q;const b=$('nosB');b.classList.toggle('rdy',st===1);b.classList.toggle('go',st===2);
+ $('nosRing').setAttribute('stroke-dashoffset',(97.4*(1-(st===2?1:NOS.ch))).toFixed(1));b.setAttribute('aria-label',st===2?'Nitro on':st===1?'Nitro ready':'Nitro charging '+Math.round(NOS.ch*100)+'%')}
+function nosFire(){if(!NOS||NOS.on||NOS.ch<1||state!=='race'||gear!=='D'||me.sinkT>0||me.auto||me.off){if(NOS&&state==='race'&&!NOS.on&&NOS.ch<1)toast('Nitro is charging: drive on or pick up a blue can');return}
+ const B=me.B;NOS.v=Math.min(B.vmax*1.4,Math.max(me.v,30)+B.vmax*.45);me.v=NOS.v;NOS.on=1;NOS.ch=0;SND.play('nitro');shk=Math.max(shk,.12);
+ if(!me.told.nos){me.told.nos=1;toast('Nitro! Holds your speed until you brake or hit something')}nosUI()}
+function nosEnd(){if(!NOS||!NOS.on)return;NOS.on=0;NOS.cool=5;nosUI()}
+function nosTick(dt){if(!NOS||state==='menu')return;if(state==='race'&&!NOS.on){if(NOS.cool>0)NOS.cool-=dt;else if(me.v>40)NOS.ch=Math.min(1,NOS.ch+dt/40)}
+ if(state!=='race'&&NOS.on)nosEnd();
+ for(const c of NOS.cans){if(c.t>0){c.t-=dt;continue}if(Math.abs(c.x-me.x)<30&&Math.abs(c.y-me.y)<30&&Math.hypot(c.x-me.x,c.y-me.y)<26){c.t=20;NOS.ch=Math.min(1,NOS.ch+.5);SND.play('pickup');
+  if(!me.told.can){me.told.can=1;toast('Nitro can! Half a tank. Fill the ring, then tap NITRO')}}}nosUI()}
 let DR=null;
 function drInit(){DR=null;if(!D||!(D.drac||D.oz))return;DR={wolves:[],coach:null,fl:0,flT:5+Math.random()*5,bolt:null,howlT:3,hoofT:0,arms:[],gt:0,pz:0,cawT:4};
  /* Road to Oz arms: a Hammer-Head's neck shoots out across the road every few seconds; a fighting tree swings its branch across and back */
@@ -1820,6 +1856,8 @@ function update(dt){
  if(state==='done'&&!gas){v*=Math.max(0,1-dt*.8)}
  {const k=me.idx,F=SC.feat;me.slope=F.tsl[k]*Math.cos(angD(me.a,T.ang[k]));if(!held&&gear!=='P'&&!me.paved)v-=GRAV*me.slope*dt;
   const h2=(F.th[(k+4)%T.n]-2*F.th[k]+F.th[(k-4+T.n)%T.n])/((4*T.ds)**2);if(!held&&Math.abs(v)>110&&v*v*h2<-AIRG*(D.lowg?.4:1)&&Math.abs(me.lat)<ROADW/2){me.air=me.airMax=Math.min(D.lowg?1.2:.55,.12+(-v*v*h2-AIRG*(D.lowg?.4:1))/(D.lowg?90:160));SND.play('whoosh')}}
+ /* nitro holds the speed; it ends when you brake, leave the road, sink, or a hit takes speed off (me.v is still last frame's value here) */
+ if(NOS&&NOS.on){if(br||me.off||me.sinkT>0||gear!=='D'||me.v<NOS.v-12)nosEnd();else v=Math.max(v,NOS.v)}
  me.v=v;
  {let rt;if(gear==='D'&&!held){rt=IDLE+Math.max(0,v)/(B.vmax*GB(car.body).GT[me.g-1])*(RED-IDLE);if(gas&&me.g===1)rt=Math.max(rt,IDLE+(RED-IDLE)*.33)}
   else if(gear==='R'&&!held)rt=IDLE+Math.abs(v)/VREV*(RED-IDLE)*.6+(gas?(RED-IDLE)*.1:0);else rt=gas?RED*.8:IDLE;
@@ -1842,7 +1880,7 @@ function update(dt){
   if(Math.abs(u)<gv.l/2+10&&Math.abs(w)<gv.w/2+9){me.lastHole=gv;const sp=Math.abs(me.v);SND.play('pothole',{v:sp*2+80});SND.play('crunch');shk=Math.max(shk,.3+sp/400);if(sp>35)me.v*=.55;me.spin+=(Math.random()-.5)*1.4;
    hitFlash(90);if(!me.told.grave){me.told.grave=1;toast('Open grave! Weave between them')}
    for(let k=0;k<12;k++)parts.push({x:gv.x,y:gv.y,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:0,life:.7,r:2+Math.random()*3,c:'rgba(90,66,44,.9)',k:'dot'})}}
- drTick(dt);
+ drTick(dt);nosTick(dt);
  bumpT-=dt;
  for(const ai of ais){if(Math.abs(ai.x-me.x)>120||Math.abs(ai.y-me.y)>120)continue;
   const AB=BODY[ai.cfg.body],ca=capsule(me,B),cb=capsule(ai,AB),[px,py,qx,qy]=segSeg(ca,cb),dx=px-qx,dy=py-qy,d=Math.hypot(dx,dy),rs=ca[4]+cb[4]+2;
@@ -2222,6 +2260,8 @@ const SND=(()=>{let ac=null,on=true,master,nzG,nzBuf,beepT=0,curve={},voices=[],
   roar:()=>{noise(.9,240,'lowpass',.6);tone(88,.8,'sawtooth',.16,58);tone(132,.6,'sawtooth',.07,86,.05)},
   caw:()=>{for(const d of [0,.24]){tone(640,.15,'sawtooth',.06,470,d);noise(.12,1400,'bandpass',.1,d)}},
   creak:()=>{tone(170,.55,'sawtooth',.045,110);noise(.45,520,'bandpass',.1)},
+  nitro:()=>{noise(.9,900,'bandpass',.5);noise(1.2,3000,'highpass',.22,.05);tone(90,.7,'sawtooth',.18,240);tone(400,.5,'sine',.08,1400)},
+  pickup:()=>{[880,1320,1760].forEach((f,i)=>tone(f,.14,'triangle',.14,0,i*.06));noise(.2,2400,'highpass',.12)},
   yelp:()=>{tone(950,.16,'triangle',.25,1600);tone(1250,.28,'sine',.16,650,.12);noise(.1,500,'lowpass',.4)},
   hoof:o=>{const v=Math.max(.05,(o&&o.v)||.5);tone(620+Math.random()*120,.05,'square',.05*v,300);noise(.05,1800,'bandpass',.18*v)},
   crunch:()=>{noise(.12,2600,'bandpass',.45);noise(.25,700,'lowpass',.55);tone(110,.2,'triangle',.35,45)},
@@ -2867,6 +2907,14 @@ function structs(grp){ovCars=[];const F=SC.feat;deckBuild(grp);for(const q of F.
  function skidMark(k,x,y){const L=skLast[k];skLast[k]=[x,y];if(!L)return;const dx=x-L[0],dy=y-L[1],d=Math.hypot(dx,dy);if(d<.5||d>30)return;const u=skid.userData,dm2=SKD;
   dm2.position.set((x+L[0])/2,groundH((x+L[0])/2,(y+L[1])/2)+.75,(y+L[1])/2);dm2.rotation.set(0,-Math.atan2(dy,dx),0);dm2.scale.set(d+.6,1,car.body==='moto'?3:4.5);dm2.updateMatrix();
   skid.setMatrixAt(u.i%900,dm2.matrix);u.i++;skid.count=Math.min(900,u.i);skid.instanceMatrix.needsUpdate=true}
+ /* nitro: blue cans on the road (glowing, spinning) and the blue exhaust flame */
+ let nosM=null;function nosBuild(grp){nosM=null;if(!NOS)return;const gt=radTex([[0,'rgba(120,190,255,.95)'],[.35,'rgba(70,150,255,.4)'],[1,'rgba(40,120,255,0)']]);nosM={cans:[],fl:[]};
+  const body=L3('#2f7fe8',QS[GQ].std?{metalness:.6,roughness:.3,emissive:col('#0a2a66')}:{emissive:col('#0a2a66')}),cap=L3('#e8eef6'),band=B3('#9fdcff');
+  for(const c of NOS.cans){const g=new THREE.Group(),cy=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,15,14),body);cy.position.y=10;g.add(cy);const tp=new THREE.Mesh(new THREE.CylinderGeometry(2.6,4.5,3,14),cap);tp.position.y=19;g.add(tp);
+   const nz=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,3,8),cap);nz.position.y=22;g.add(nz);const bd=new THREE.Mesh(new THREE.CylinderGeometry(4.7,4.7,2.2,14),band);bd.position.y=11;g.add(bd);
+   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.set(44,44,1);sp.position.y=11;g.add(sp);grp.add(g);nosM.cans.push(g)}
+  for(let i=0;i<3;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));sp.visible=false;grp.add(sp);nosM.fl.push(sp)}}
+ function nosDraw(t){if(!nosM||!NOS)return;NOS.cans.forEach((c,i)=>{const g=nosM.cans[i];g.visible=c.t<=0&&Math.abs(c.x-me.x)<1000&&Math.abs(c.y-me.y)<1000;if(!g.visible)return;g.position.set(c.x,roadH(c.x,c.y)+2+Math.sin(t*3+i)*2,c.y);g.rotation.y=t*2;g.rotation.z=.25})}
  function fxTick(dt,px,py){if(!skid)return;const live=state==='race'||state==='count'||state==='done',B=me.B||BODY[car.body],fxq=QS[GQ].fx,sp=Math.abs(me.v);
   const sliding=live&&me.sinkT===0&&me.air<=0&&!me.off&&((keys.b&&sp>70)||(me.us&&sp>60));
   const ca=Math.cos(me.a),sa=Math.sin(me.a),bx=me.x-ca*B.wb/2,by=me.y-sa*B.wb/2,ws=car.body==='moto'?[0]:[-(B.w/2-4),B.w/2-4];
@@ -2877,6 +2925,9 @@ function structs(grp){ovCars=[];const F=SC.feat;deckBuild(grp);for(const q of F.
    if(Math.random()<dt*(D.dirt?14:8)*fxq){const c2=Math.cos(ai.a),s2=Math.sin(ai.a),x=ai.x-c2*30,y=ai.y-s2*30;puff(x,y,groundH(x,y)+5,dc,16,1.6,-c2*ai.v*.1+(Math.random()-.5)*16,-s2*ai.v*.1+(Math.random()-.5)*16,9)}}
   for(const ai of ais){const pv=PV.has(ai)?PV.get(ai):ai.v;PV.set(ai,ai.v);if(!live||ai.v>150||ai.v-pv<dt*25||D.space)continue;const d=Math.hypot(ai.x-px,ai.y-py);if(d>380)continue;
    if(Math.random()<dt*9*fxq){const c2=Math.cos(ai.a),s2=Math.sin(ai.a),L=(BODY[ai.cfg.body]||BODY.sports).l/2+3,x=ai.x-c2*L,y=ai.y-s2*L;puff(x,y,groundH(x,y)+5,D.snow?'#f4f6fa':'#c4c4c4',4,.9,-c2*24,-s2*24,7)}}
+  if(nosM){const on=NOS&&NOS.on&&live,B2=me.B||BODY[car.body],L=B2.l/2+2,hy=car.body==='truck'?16:car.body==='moto'?10:7,ex=me.x-ca*L,ey=me.y-sa*L,hb=groundH(ex,ey)+hy;
+   nosM.fl.forEach((sp,i)=>{sp.visible=!!on;if(!on)return;const d=i*5+Math.random()*3,o=(car.body==='moto'?0:(i===1?-1:1)*B2.w*.22);sp.position.set(ex-ca*d-sa*o,hb,ey-sa*d+ca*o);const z=(i?9:14)*(.8+Math.random()*.4);sp.scale.set(z,z,1)});
+   if(on&&Math.random()<dt*30*fxq)puff(ex-ca*6,ey-sa*6,hb,'#8ec4ff',7,.7,-ca*me.v*.25+(Math.random()-.5)*20,-sa*me.v*.25+(Math.random()-.5)*20,6)}
   sparkTick(dt);
   for(const s of puffs){const u=s.userData;if(u.t>=u.life){if(s.visible)s.visible=false;continue}u.t+=dt;const k=u.t/u.life;s.position.x+=u.vx*dt;s.position.z+=u.vy*dt;s.position.y+=u.rise*dt;u.vx*=1-dt*1.5;u.vy*=1-dt*1.5;
    const sc=u.sz*(1+k*2.6);s.scale.set(sc,sc,1);s.material.opacity=.55*(1-k)*(k<.1?k*10:1)}}
@@ -3119,7 +3170,7 @@ function structs(grp){ovCars=[];const F=SC.feat;deckBuild(grp);for(const q of F.
   if(D.snow){for(let i=0;i<26;i++){const a=i/26*2*P+Math.random()*.1,d=1800+Math.random()*400,x=1000+Math.cos(a)*d,y=1000+Math.sin(a)*d,r=260+Math.random()*240;
     put('cone',x,-30,y,a,r*1.2,r*.6,r*1.2,'#8796a8');put('cone',x,-30,y,a,r,r*1.6+Math.random()*200,r,i%2?'#f3f7fb':'#e3ecf5')}flush(world);
    const n=900,pp=new Float32Array(n*3);for(let i=0;i<n*3;i++)pp[i]=(Math.random()-.5)*700;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pp,3));
-   snow=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.3,transparent:true,opacity:.85}));snow.frustumCulled=false;world.add(snow)}world.add(terrain(bake()));roads(world);skyA=[];propsTo(world);structs(world);drBuild(world);if(D.santa)santa(world);fxInit(world);envMap();if(QS[GQ].bloom&&!comp)setupComp();
+   snow=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:1.3,transparent:true,opacity:.85}));snow.frustumCulled=false;world.add(snow)}world.add(terrain(bake()));roads(world);skyA=[];propsTo(world);structs(world);drBuild(world);nosBuild(world);if(D.santa)santa(world);fxInit(world);envMap();if(QS[GQ].bloom&&!comp)setupComp();
   for(const sg of F.signs){const m=signMesh(sg);world.add(m);signs.push(m)}
   for(const p of SC.props)if(p.k==='lm'&&p.label){const s=labelSprite(p.label,p.sub==='hall'||p.sub==='nelum'||p.sub==='townhall');s.position.set(p.x,groundH(p.x,p.y)+(LMH[p.sub]||76),p.y);world.add(s)}
   for(const S of F.spots||[])if(S.o.label){const [x,y]=[S.cx+S.nx*S.D*.25,S.cy+S.ny*S.D*.25],s=labelSprite(S.o.label,true);s.position.set(x,groundH(x,y)+(S.o.church?165:60),y);world.add(s)}
@@ -3152,7 +3203,7 @@ function structs(grp){ovCars=[];const F=SC.feat;deckBuild(grp);for(const q of F.
   if(W!==sw||H!==sh){sw=W;sh=H;R.setSize(W,H,false);if(comp)comp.setSize(W,H)}
   if(aisRef!==ais){dispose(aiG);aiG=new THREE.Group();for(const ai of ais){const m=carMesh(ai.cfg);if(D.night)carGlow(m,ai.cfg.body);ai.m3=m;aiG.add(m)}scene.add(aiG);aisRef=ais}
   for(const ai of ais)if(ai.m3)place3(ai.m3,ai.x,ai.y,ai.a,0,!ai.free&&Math.abs(ai.off)<ROADW/2+20);
-  for(const f of skyA)f(T0);drDraw(dt,T0);
+  for(const f of skyA)f(T0);drDraw(dt,T0);nosDraw(T0);
   for(const oc of ovCars){oc.t+=dt*oc.sp;const L=oc.len,u=((oc.t%L)+L)%L-L/2;oc.m.position.set(oc.x+oc.nx*u*oc.dir,oc.h,oc.y+oc.ny*u*oc.dir)}
   if(pedM){const sd=Math.max(1e-3,dt);SC.feat.peds.forEach((q,i)=>{const m=pedM[i],dx=q.x-m.lx,dy=q.y-m.ly,mv=Math.hypot(dx,dy)/sd>12;m.lx=q.x;m.ly=q.y;
     if(mv)m.fn=Math.atan2(dy,dx);const face=mv?m.fn:m.fa;m.o.position.set(q.x,groundH(q.x,q.y),q.y);m.o.rotation.y=P/2-face;
@@ -3178,7 +3229,7 @@ function structs(grp){ovCars=[];const F=SC.feat;deckBuild(grp);for(const q of F.
    if(!chP)chP=new THREE.Vector3(qx,qz,qy);else chP.lerp(new THREE.Vector3(qx,qz,qy),Math.min(1,dt*9));
    cam.position.set(chP.x+rx*sx,chP.y+(Math.random()-.5)*sk,chP.z+ry*sx);cam.up.set(0,1,0);cam.lookAt(me.x+cfx*60,gh+lift+B.l*.18+6,me.y+cfy*60)}
   else{chP=null;chY=null;cam.position.set(px+rx*sx,cy,py+ry*sx);cam.up.set(0,1,0);const pt=pitch-brk;cam.lookAt(px+fx*100,cy+Math.tan(pt)*100,py+fy*100);cam.rotateZ(roll)}
-  const sp=Math.abs(me.v),hf=(chase?70:66+Math.min(8,sp/26))*P/180+(chase?Math.min(.1,sp/2600):0),asp=W/H;cam.aspect=asp;cam.fov=2*Math.atan(Math.tan(hf/2)/asp)*180/P;cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=chase?-.08:-HZ;
+  const sp=Math.abs(me.v),hf=(chase?70:66+Math.min(8,sp/26))*P/180+(chase?Math.min(.1,sp/2600):0)+(NOS&&NOS.on?.12:0),asp=W/H;cam.aspect=asp;cam.fov=2*Math.atan(Math.tan(hf/2)/asp)*180/P;cam.updateProjectionMatrix();cam.projectionMatrix.elements[9]=chase?-.08:-HZ;
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   if(sky)sky.position.copy(cam.position);
   if(snow)snow.visible=!(SC.feat.struct||[]).some(q=>q.t==='tunnel'&&me.sd>q.s0-20&&me.sd<q.s1+20);
@@ -3340,6 +3391,8 @@ function cockpit(W,H){const key=[cw,ch,car.paint,car.stripe,car.sc,car.body,CTRL
 const GLC=new Map();
 function glass(x,y,w,h,r){const k=y+'|'+h;let g=GLC.get(k);if(!g){if(GLC.size>24)GLC.clear();g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'rgba(32,34,42,.8)');g.addColorStop(1,'rgba(9,10,13,.66)');GLC.set(k,g)}c.fillStyle=g;rr(c,x,y,w,h,r);c.fill();c.strokeStyle='rgba(255,255,255,.14)';c.lineWidth=1;c.stroke()}
 function hud(W,H){c.setTransform(dpr,0,0,dpr,0,0);const pl=place();
+ if(NOS&&NOS.on){const g=c.createRadialGradient(W/2,H*.5,Math.min(W,H)*.3,W/2,H*.5,Math.max(W,H)*.7);g.addColorStop(0,'rgba(80,170,255,0)');g.addColorStop(1,'rgba(60,150,255,.38)');c.fillStyle=g;c.fillRect(0,0,W,H);
+  if(!RM){c.strokeStyle='rgba(200,230,255,.35)';c.lineWidth=2;c.beginPath();for(let i=0;i<14;i++){const a=Math.random()*2*P,r0=Math.min(W,H)*(.38+Math.random()*.1),r1=r0+40+Math.random()*80;c.moveTo(W/2+Math.cos(a)*r0,H*.5+Math.sin(a)*r0);c.lineTo(W/2+Math.cos(a)*r1,H*.5+Math.sin(a)*r1)}c.stroke()}}
  /* Road to Oz: green spectacles in the Emerald City; a sleepy red haze in the poppy field */
  if(DR&&DR.gt>.01){c.fillStyle=`rgba(30,220,100,${(.2*DR.gt).toFixed(3)})`;c.fillRect(0,0,W,H)}
  if(DR&&DR.pz>.01){const g=c.createRadialGradient(W/2,H*.45,Math.min(W,H)*.25,W/2,H*.45,Math.max(W,H)*.75);g.addColorStop(0,'rgba(255,140,160,0)');g.addColorStop(1,`rgba(200,30,50,${(.5*DR.pz).toFixed(3)})`);c.fillStyle=g;c.fillRect(0,0,W,H);
@@ -3395,6 +3448,7 @@ function bindPd(id,k){const b=$(id);const on=e=>{e.preventDefault();pd[k]=1;b.cl
  const off=()=>{pd[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',on);for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,off);
  b.addEventListener('contextmenu',e=>e.preventDefault())}
 bindPd('fwdP','f');bindPd('backP','b');
+$('nosB').addEventListener('pointerdown',e=>{e.preventDefault();nosFire()});$('nosB').addEventListener('contextmenu',e=>e.preventDefault());
 function gearUI(){}
 const applyTrans=()=>{};
 
@@ -3413,7 +3467,12 @@ $('camS').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b
 $('camB').addEventListener('click',()=>{setCam(CAM==='chase'?'cockpit':'chase');toast(CAM==='chase'?'Chase camera':'In-car camera')});
 function lapsUI(){for(const b of $('lapsB').children){const on=+b.dataset.l===LAPS;b.classList.toggle('sel',on);b.setAttribute('aria-checked',on)}}
 $('lapsB').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;LAPS=+b.dataset.l;try{localStorage.setItem('cockpit-laps',LAPS)}catch(_){}lapsUI()});
-$('setB').addEventListener('click',()=>{steerUI();lapsUI();ctrlUI();gfxUI();show('settings')});
+$('setB').addEventListener('click',()=>{steerUI();lapsUI();ctrlUI();gfxUI();rivUI();nosSUI();show('settings')});
+const RIV_TIP={mixed:'Rivals drive the cars that suit the difficulty.',mine:'All three rivals drive the same car as you: a fair fight.',type:'The game picks one car type for all three rivals each race.',random:'Each rival gets a random car each race.'};
+function rivUI(){for(const b of $('rivB').children){const on=b.dataset.r===RIV;b.classList.toggle('sel',on);b.setAttribute('aria-checked',on)}$('rivTip').textContent=RIV_TIP[RIV]}
+$('rivB').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;RIV=b.dataset.r;try{localStorage.setItem('cockpit-rivals',RIV)}catch(_){}rivUI()});
+function nosSUI(){for(const b of $('nosS').children){const on=(b.dataset.n==='1')===NOSON;b.classList.toggle('sel',on);b.setAttribute('aria-checked',on)}}
+$('nosS').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;NOSON=b.dataset.n==='1';try{localStorage.setItem('cockpit-nitro',NOSON?'1':'0')}catch(_){}nosSUI();$('nosB').classList.toggle('off',!NOSON)});
 $('sDone').addEventListener('click',()=>openMenu());
 
 /* control mode: wheel + pedals, or arrow buttons with a forward/back switch */
@@ -3489,6 +3548,7 @@ for(const b of document.querySelectorAll('[data-k]')){
  b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 addEventListener('keydown',e=>{if(e.key==='Escape'){state==='paused'?resume():pause();return}
+ if(e.key==='n'||e.key==='Shift'){nosFire();e.preventDefault();return}
  if(e.key==='ArrowLeft'){keys.l=1;e.preventDefault()}else if(e.key==='ArrowRight'){keys.r=1;e.preventDefault()}
  else if(e.key==='ArrowUp'||e.key==='w'){if(CTRL==='arrows'){ARW.set('f')}else pd.kf=1;e.preventDefault()}else if(e.key==='ArrowDown'||e.key===' '||e.key==='s'){if(CTRL==='arrows'){ARW.set('b')}else pd.kb=1;e.preventDefault()}});
 addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;else if(e.key==='ArrowRight')keys.r=0;else if(e.key==='ArrowUp'||e.key==='w')pd.kf=0;else if(e.key==='ArrowDown'||e.key===' '||e.key==='s')pd.kb=0});
@@ -3520,7 +3580,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 
 load(0);applyTrans();renderMenu();requestAnimationFrame(frame);
 // Bridge for mp.js (multiplayer): the game's variables live in this block, so share them through one object.
-window.GAME={get DR(){return DR},get me(){return me},get ais(){return ais},set ais(v){ais=v},get T(){return T},get state(){return state},set state(v){state=v},get time(){return time},get car(){return car},get LAPS(){return LAPS},set LAPS(v){try{LAPS=v}catch(e){}},get gfx(){return GMODE+'/'+GQ},get SC(){return SC},get T0(){return T0},TRACKS,BODY,at,placeAI,start,show,toast,openMenu,MODELS};
+window.GAME={get DR(){return DR},get NOS(){return NOS},nosFire:()=>nosFire(),get me(){return me},get ais(){return ais},set ais(v){ais=v},get T(){return T},get state(){return state},set state(v){state=v},get time(){return time},get car(){return car},get LAPS(){return LAPS},set LAPS(v){try{LAPS=v}catch(e){}},get gfx(){return GMODE+'/'+GQ},get SC(){return SC},get T0(){return T0},TRACKS,BODY,at,placeAI,start,show,toast,openMenu,MODELS};
 }
 </script>
 </body></html>
