@@ -2850,11 +2850,19 @@ const W3=(()=>{let mRT={},mQ=null,mQS=null,mQC=null,mTick=0,shF=0,sinceB=0,slowN
   const rock=L3('#ffffff',{map:ctex(64,64,(g,w,h)=>{g.fillStyle='#5f5a4c';g.fillRect(0,0,w,h);for(let k=0;k<90;k++){g.fillStyle=['#4a463a','#6f6a58','#3f5a32','#7a7462'][k%4];g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*8,2+Math.random()*6)}},1)});
   const wmat=()=>L3('#ffffff',{map:waterTex('#9fd0e0','#ffffff','#cfeaf4'),transparent:true,opacity:.78,depthWrite:false});
   grp.add(prof(q.s0-50,q.s1+50,[[-ps*(Wd+4),-6],[-ps*(Wd+8),70],[-ps*(Wd+20),120],[-ps*(Wd+60),170],[-ps*(Wd+160),200]],rock,60,12));
-  grp.add(prof(q.s0,q.s1,[[-ps*(Wd+8),96],[ps*(Wd+22),90],[ps*(Wd+22),80],[-ps*(Wd+8),84]],rock,60,12));
-  const top=wmat();grp.add(prof(q.s0+6,q.s1-6,[[-ps*(Wd+160),201],[-ps*(Wd+60),171],[-ps*(Wd+8),98],[ps*(Wd+24),92]],top,60,12));AMZ.mats.push({m:top,dx:-.9,dy:0});
-  const cur=wmat();grp.add(prof(q.s0+14,q.s1-14,[[ps*(Wd+26),92],[ps*(Wd+30),40],[ps*(Wd+32),-30]],cur,40,10));AMZ.mats.push({m:cur,dx:-1.6,dy:0});
-  const cur2=wmat();cur2.opacity=.45;grp.add(prof(q.s0+20,q.s1-20,[[ps*(Wd+36),90],[ps*(Wd+40),-30]],cur2,40,10));AMZ.mats.push({m:cur2,dx:-1.2,dy:.05});
-  const R2=rng(91);for(let s2=q.s0-40;s2<=q.s1+40;s2+=26){const [x,y,a]=at(T,s2),l=-ps*(Wd+30+R2()*80),px=x-Math.sin(a)*l,py=y+Math.cos(a)*l;put('rock',px,roadH(x,y)+60+R2()*90,py,R2()*6,26,20,26,R2()<.4?'#3f5a32':'#5f5a4c');
+  /* the overhang: a jumble of boulders (no flat slab), mossy on top, ferns and vines hanging from the lip */
+  const R2=rng(91),RC=['#5f5a4c','#4a463a','#6f6a58','#57524a','#3f5a32'];
+  for(let s2=q.s0-24;s2<=q.s1+24;s2+=15+R2()*8){const [x,y,a]=at(T,s2),h=roadH(x,y),edge=s2<q.s0+20||s2>q.s1-20;
+   for(let l=-ps*(Wd+12);ps*l<Wd+30;l+=ps*(20+R2()*12)){const ll=l+ps*(R2()-.5)*8,px=x-Math.sin(a)*ll,py=y+Math.cos(a)*ll,lip=ps*ll>Wd-8,hh=edge?70+R2()*30:82+R2()*14-(lip?6:0);
+    put('rock',px,h+hh,py,R2()*6,20+R2()*16,14+R2()*14,20+R2()*16,RC[Math.floor(R2()*4)]);if(R2()<.35)put('rock',px,h+hh+12,py,R2()*6,16,6,16,'#3f6a2a')}
+   for(const l of [ps*(Wd+26),-ps*(Wd+4)]){const px=x-Math.sin(a)*l,py=y+Math.cos(a)*l;if(R2()<.7){const ln=8+R2()*26;put('box',px,h+86-ln,py,R2()*3,1,ln,1,R2()<.5?'#2f6a2a':'#3f8a30')}if(R2()<.4)put('cone',px,h+100,py,0,8,14,8,'#2f7a2a')}}
+  /* the river comes over the cliff in streams between the rocks and falls in uneven sheets past the lip */
+  const len=q.s1-q.s0;for(const [f0,f1,w] of [[.05,.3,1],[.38,.62,1.2],[.7,.95,.9]]){const a0=q.s0+len*f0,a1=q.s0+len*f1,top=wmat();
+   grp.add(prof(a0,a1,[[-ps*(Wd+160),201],[-ps*(Wd+60),172],[-ps*(Wd+14),104],[ps*(Wd+30),100]],top,60,12));AMZ.mats.push({m:top,dx:-.9*w,dy:0})}
+  for(const [f0,f1,o,op,sp] of [[.02,.36,30,.78,1.6],[.3,.72,34,.8,1.8],[.64,.98,31,.75,1.5],[.12,.88,40,.4,1.2]]){const cur=wmat();cur.opacity=op;
+   grp.add(prof(q.s0+len*f0,q.s1-len*(1-f1),[[ps*(Wd+o-4),100],[ps*(Wd+o),70],[ps*(Wd+o+4),20],[ps*(Wd+o+6),-30]],cur,40,10));AMZ.mats.push({m:cur,dx:-sp,dy:0})}
+  for(let s2=q.s0-10;s2<=q.s1+10;s2+=20){const [x,y,a]=at(T,s2),l=ps*(Wd+50+R2()*60),px=x-Math.sin(a)*l,py=y+Math.cos(a)*l;put('rock',px,groundH(px,py)-4,py,R2()*6,14+R2()*16,8+R2()*12,14+R2()*16,RC[Math.floor(R2()*4)])}
+for(let s2=q.s0-40;s2<=q.s1+40;s2+=26){const [x,y,a]=at(T,s2),l=-ps*(Wd+30+R2()*80),px=x-Math.sin(a)*l,py=y+Math.cos(a)*l;put('rock',px,roadH(x,y)+60+R2()*90,py,R2()*6,26,20,26,R2()<.4?'#3f5a32':'#5f5a4c');
    if(R2()<.6)put('cone',px,roadH(x,y)+150+R2()*40,py,0,10,24,10,'#2f6a2a')}
   const pl=[mx-Math.sin(ma)*ps*(Wd+110),my+Math.cos(ma)*ps*(Wd+110)],ph=groundH(pl[0],pl[1]);const pool=new THREE.Mesh(new THREE.CircleGeometry(120,28).rotateX(-P/2),L3('#ffffff',{map:waterTex('#3f8a92','#9fd0e0','#e0f4f8')}));
   pool.position.set(pl[0],ph+1.5,pl[1]);grp.add(pool);AMZ.mats.push({m:pool.material,dx:0,dy:.08});
